@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "library-desktop"
+version = "0.1.0"
+description = "Home library filing system for Ubuntu"
+requires-python = ">=3.12"
+# GTK, ZBar, OpenCV and Tesseract come from Ubuntu packages, not PyPI.
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+library-desktop = "library_desktop.app:main"
+
+[tool.setuptools.packages.find]
+include = ["library_desktop*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
