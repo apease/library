@@ -1,6 +1,6 @@
 # Home Library Filing System - Software Development Plan
 
-Version 0.7 - 2026-12-25 - Status: approved; M0-M5 complete; cover search reworked after a real-cover test
+Version 0.8 - 2026-12-25 - Status: approved; M0-M6 complete
 
 ## 1. Purpose and scope
 
@@ -226,7 +226,7 @@ library/
 | M3 | Lookup | ISBN normalisation; Open Library and Google Books clients with fixture-based tests; candidate ranking for cover search | Tests pass against recorded fixtures; live smoke test. Done 2026-12-25; Google Books fixtures are synthetic until an API key is available |
 | M4 | Android UI + scanning | Book list, search/filter, detail/edit with location picker and conditional detail prompt, settings, CameraX barcode screen, cover OCR screen, candidate chooser, manual entry | Can add a real book by barcode and by cover on a device/emulator. Done 2026-12-25 on an emulator: typed ISBN and picked cover photo with live Open Library and on-device OCR; live camera scanning still needs a physical phone |
 | M5 | Ubuntu UI + scanning | Same screens in GTK4; webcam and image-file scanning; Tesseract cover OCR | Same scenarios pass on Ubuntu. Done 2026-12-25: UI tests on a private Broadway display; barcode/OCR backend tests run in CI (packages not yet installed on the dev machine) |
-| M6 | Sync | Desktop server with pairing QR and token store; Android client and WorkManager job; conflict handling | Shared merge vectors pass; end-to-end sync test (desktop server + JVM client) passes; manual phone<->desktop test |
+| M6 | Sync | Desktop server with pairing QR and token store; Android client and WorkManager job; conflict handling | Shared merge vectors pass; end-to-end sync test (desktop server + JVM client) passes; manual phone<->desktop test. Done 2026-12-25: all sync vectors pass on both sides; two-phone end-to-end test against the real desktop server; emulator<->desktop sync checked both ways |
 | M7 | Import/export | CSV and JSON on both | Round-trip tests |
 | M8 | Packaging | Signed release APK (R8 shrinking, per-ABI APKs: the debug APK is 78 MB, mostly unshrunk code and ML Kit native libraries for four ABIs); `.deb` for Ubuntu | APK installs on a device; `.deb` installs on clean 24.04 |
 | M9 | Documentation | Architecture, implementation, user manual (with screenshots) | Reviewed |

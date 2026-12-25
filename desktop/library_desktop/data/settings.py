@@ -26,6 +26,8 @@ class LibrarySettings:
     default_location: Location = Location.HOME
     default_location_detail: str | None = None
     google_books_api_key: str | None = None
+    sync_enabled: bool = False
+    sync_port: int = 8765
 
 
 class SettingsStore:
@@ -42,7 +44,14 @@ class SettingsStore:
         if not location.is_valid_detail(detail):
             location, detail = Location.HOME, None
         key = raw.get("google_books_api_key")
-        return LibrarySettings(location, detail, key if isinstance(key, str) and key else None)
+        port = raw.get("sync_port")
+        return LibrarySettings(
+            location,
+            detail,
+            key if isinstance(key, str) and key else None,
+            raw.get("sync_enabled") is True,
+            port if type(port) is int and 0 < port < 65536 else 8765,
+        )
 
     def set_default_location(self, location: Location, detail: str | None) -> bool:
         """Set the location given to new books. Returns False, changing nothing, if
@@ -55,6 +64,10 @@ class SettingsStore:
 
     def set_google_books_api_key(self, key: str | None) -> None:
         self._update(google_books_api_key=(key or "").strip() or None)
+
+    def set_sync(self, enabled: bool, port: int | None = None) -> None:
+        """Turns the phone sync server on or off; ``port`` None keeps the current one."""
+        self._update(sync_enabled=enabled, **({"sync_port": port} if port else {}))
 
     def device_id(self) -> str:
         """This installation's sync identity, created on first use and then fixed."""

@@ -52,6 +52,7 @@ def _render(out: Path) -> int:
     from library_desktop.ui.edit_dialog import EditDialog
     from library_desktop.ui.preferences import PreferencesDialog
     from library_desktop.ui.scan_dialog import ScanDialog
+    from library_desktop.ui.sync_controller import SyncController
     from library_desktop.ui.window import MainWindow
 
     Adw.init()
@@ -64,7 +65,11 @@ def _render(out: Path) -> int:
     tmp = Path(tempfile.mkdtemp())
     settings = SettingsStore(tmp / "settings.json")
     ctx = AppContext(
-        BookRepository(tmp / "db", "screenshots"), settings, PendingLookups(tmp / "pending.json"), tmp / "cache"
+        BookRepository(tmp / "db", "screenshots"),
+        settings,
+        PendingLookups(tmp / "pending.json"),
+        tmp / "cache",
+        tmp / "db",
     )
     cover = "https://covers.openlibrary.org/b/id/{}-M.jpg"
     samples = (
@@ -142,6 +147,15 @@ def _render(out: Path) -> int:
     prefs.present(win)
     snapshot("preferences")
     prefs.force_close()
+    # Syncing stays off, so no server is started; one paired phone shows how the list looks.
+    sync = SyncController(ctx, win.refresh)
+    sync._pairing.pair("Alice's phone")
+    phones = PreferencesDialog(ctx, sync)
+    phones.set_visible_page(phones.phones)
+    phones.present(win)
+    snapshot("phones")
+    phones.force_close()
+    sync.shutdown()
     ctx.books.close()
     shutil.rmtree(tmp, ignore_errors=True)
     return 0

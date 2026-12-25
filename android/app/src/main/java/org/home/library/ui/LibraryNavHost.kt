@@ -20,6 +20,9 @@ import org.home.library.ui.scan.ScanScreen
 import org.home.library.ui.scan.ScanViewModel
 import org.home.library.ui.settings.SettingsScreen
 import org.home.library.ui.settings.SettingsViewModel
+import org.home.library.sync.SyncClient
+import org.home.library.ui.sync.PairScreen
+import org.home.library.ui.sync.SyncViewModel
 
 /** Carries a looked-up draft from a scan screen to the edit screen. Activity-scoped. */
 class DraftHandoff : ViewModel() {
@@ -32,6 +35,9 @@ class DraftHandoff : ViewModel() {
     fun take(): BookDraft? = draft.also { draft = null }
 }
 
+private fun syncViewModel(app: LibraryApp) =
+    SyncViewModel(app.settings, app.syncEngine, SyncClient(), app.database.bookDao().observeDirtyCount())
+
 private object Routes {
     const val BOOKS = "books"
     const val BOOK = "book/{id}"
@@ -39,6 +45,7 @@ private object Routes {
     const val SCAN = "scan"
     const val COVER = "cover"
     const val SETTINGS = "settings"
+    const val PAIR = "pair"
 }
 
 @Composable
@@ -97,7 +104,15 @@ fun LibraryNavHost(app: LibraryApp, nav: NavHostController = rememberNavControll
             )
         }
         composable(Routes.SETTINGS) {
-            SettingsScreen(viewModel = viewModel { SettingsViewModel(app.settings) }, onBack = { nav.popBackStack() })
+            SettingsScreen(
+                viewModel = viewModel { SettingsViewModel(app.settings) },
+                sync = viewModel { syncViewModel(app) },
+                onPair = { nav.navigate(Routes.PAIR) },
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.PAIR) {
+            PairScreen(viewModel = viewModel { syncViewModel(app) }, onDone = { nav.popBackStack() }, onBack = { nav.popBackStack() })
         }
     }
 }

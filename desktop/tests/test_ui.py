@@ -235,3 +235,61 @@ def test_preferences_default_location(ctx):
     prefs.key_row.set_text("abc")
     prefs.key_row.emit("apply")
     assert ctx.settings.load().google_books_api_key == "abc"
+
+
+def _free_port():
+    import socket
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def test_phones_page_pairs_syncs_and_refreshes_the_list(window, ctx, tmp_path):
+    import json
+    import urllib.parse
+    import urllib.request
+
+    from library_desktop.ui.preferences import PreferencesDialog
+    from library_desktop.ui.sync_controller import SyncController
+
+    ctx.db_path = tmp_path / "db"
+    port = _free_port()
+    ctx.settings.set_sync(False, port)
+    sync = SyncController(ctx, window.refresh)
+    try:
+        prefs = PreferencesDialog(ctx, sync)
+        page = prefs.phones
+        assert not sync.running and page.switch.get_subtitle() == "Off"
+        page.show_pairing("Test phone")
+        assert sync.running and ctx.settings.load().sync_enabled
+        uri = urllib.parse.urlsplit(page.last_pairing_text)
+        assert uri.scheme == "libsync" and uri.port == port
+        token = urllib.parse.parse_qs(uri.query)["token"][0]
+        book = {
+            "id": "00000000-0000-4000-8000-000000000009", "title": "From the phone", "authors": [], "publisher": "",
+            "location": "work", "created_at": 1, "updated_at": 2, "updated_by": "phone", "deleted": False,
+        }  # fmt: skip
+        body = {
+            "protocol": 1,
+            "device_id": "phone",
+            "server_id": ctx.books.server_id,
+            "since_seq": 0,
+            "changes": [book],
+        }
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/v1/sync",
+            data=json.dumps(body).encode(),
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            assert r.status == 200
+        assert pump(lambda: rows(window) == ["From the phone"])
+        page.refresh()
+        assert [d.label for d in sync.devices()] == ["Test phone"]
+        sync.revoke(sync.devices()[0])
+        assert sync.devices() == []
+        page.switch.set_active(False)
+        assert not sync.running and not ctx.settings.load().sync_enabled
+    finally:
+        sync.shutdown()

@@ -31,10 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.home.library.BuildConfig
 import org.home.library.ui.common.LocationPicker
+import org.home.library.ui.sync.SyncSection
+import org.home.library.ui.sync.SyncViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun SettingsScreen(viewModel: SettingsViewModel, sync: SyncViewModel, onPair: () -> Unit, onBack: () -> Unit) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
@@ -75,6 +77,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 )
                 TextButton(onClick = { viewModel.setGoogleBooksKey(key) }, enabled = key != current.googleBooksApiKey.orEmpty()) { Text("Save") }
             }
+            HorizontalDivider()
+            SyncSection(sync, onPair)
             HorizontalDivider()
             Text("About", style = MaterialTheme.typography.titleMedium)
             Text("Home Library ${BuildConfig.VERSION_NAME}. Book data from Open Library (openlibrary.org).", style = MaterialTheme.typography.bodyMedium)

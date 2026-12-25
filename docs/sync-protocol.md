@@ -18,14 +18,20 @@ other; changes flow client -> server -> other clients.
 ## 2. Transport
 
 - HTTP/1.1, JSON bodies, UTF-8, `Content-Type: application/json`.
-- Default port 8765. The server listens on all interfaces and should be
-  reachable only on the LAN; the user may restrict it to one address.
+- Default port 8765. The desktop's server is off until the user turns on
+  syncing or pairs a phone (Preferences, Phones); it then listens on all
+  interfaces and should be reachable only on the LAN. The headless server
+  (`python3 -m library_desktop.sync`) takes `--host` to restrict it.
+- The server handles each connection in its own thread (an idle
+  keep-alive connection from one phone must not block another) and
+  serialises database work, so requests are processed one at a time.
 - Version 1 uses plain HTTP with a bearer token. TLS with a certificate
   pinned at pairing is planned for 1.1 and will be advertised in `hello`.
 
 ## 3. Pairing
 
-1. On the desktop the user chooses **Pair a phone** and gives it a label.
+1. On the desktop the user chooses **Preferences, Phones, Pair a Phone**
+   and gives it a label.
 2. The server creates a random token (32 bytes, base64url without
    padding), stores its SHA-256 hex digest in `paired_device`, and shows
    a QR code containing:

@@ -43,4 +43,14 @@ interface BookDao {
 
     @Upsert
     suspend fun upsert(book: Book)
+
+    /** Clears `dirty` only if the row still holds the version that was sent (sync-protocol 6.3). */
+    @Query("UPDATE book SET dirty = 0 WHERE id = :id AND updated_at = :updatedAt AND updated_by = :updatedBy")
+    suspend fun markClean(id: String, updatedAt: Long, updatedBy: String): Int
+
+    @Query("UPDATE book SET dirty = 1")
+    suspend fun markAllDirty()
+
+    @Query("SELECT COUNT(*) FROM book WHERE dirty = 1")
+    fun observeDirtyCount(): Flow<Int>
 }

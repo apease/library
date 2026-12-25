@@ -16,6 +16,7 @@ class AppContext:
     settings: SettingsStore
     pending: PendingLookups
     cache_dir: Path
+    db_path: Path | None = None
 
     def lookup(self) -> LookupService:
         """A lookup service using the Google Books key currently in settings."""
@@ -27,9 +28,5 @@ class AppContext:
         data = default_data_dir()
         data.mkdir(parents=True, exist_ok=True)
         cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "library"
-        return cls(
-            BookRepository(data / "library.db", settings.device_id()),
-            settings,
-            PendingLookups(data / "pending.json"),
-            cache,
-        )
+        db = data / "library.db"
+        return cls(BookRepository(db, settings.device_id()), settings, PendingLookups(data / "pending.json"), cache, db)

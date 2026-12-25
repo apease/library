@@ -11,6 +11,9 @@ import org.home.library.data.PendingLookups
 import org.home.library.data.SettingsRepository
 import org.home.library.lookup.LookupService
 import org.home.library.lookup.OkHttpFetcher
+import org.home.library.sync.SyncClient
+import org.home.library.sync.SyncEngine
+import org.home.library.sync.SyncScheduler
 import java.util.concurrent.TimeUnit
 
 private val Context.settingsStore by preferencesDataStore(name = "settings")
@@ -19,10 +22,18 @@ private val Context.settingsStore by preferencesDataStore(name = "settings")
 class LibraryApp : Application() {
     val database: LibraryDatabase by lazy { LibraryDatabase.open(this) }
     val settings: SettingsRepository by lazy { SettingsRepository(settingsStore) }
-    val books: BookRepository by lazy { BookRepository(database.bookDao(), settings::deviceId) }
+    val books: BookRepository by lazy {
+        BookRepository(database.bookDao(), settings::deviceId, onLocalChange = { SyncScheduler.requestSoon(this) })
+    }
+    val syncEngine: SyncEngine by lazy { SyncEngine(database, settings, SyncClient()) }
     val pendingLookups: PendingLookups by lazy { PendingLookups(settingsStore) }
 
     private val fetcher by lazy { OkHttpFetcher(OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build()) }
+
+    override fun onCreate() {
+        super.onCreate()
+        SyncScheduler.schedulePeriodic(this)
+    }
 
     /** A lookup service using the Google Books key currently in settings. */
     suspend fun lookupService(): LookupService = LookupService(fetcher, settings.settings.first().googleBooksApiKey)

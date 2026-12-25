@@ -19,11 +19,15 @@ import org.home.library.lookup.ProviderException
 import java.io.File
 
 /** Real repositories over an in-memory Room database and a temporary DataStore, plus a scripted network. */
-class TestDeps(scope: TestScope, dir: File) {
+/**
+ * [directExecutors] runs Room on the calling thread, which keeps most tests deterministic. Tests where live
+ * queries are collected while a sync transaction runs must use Room's real executors instead: with direct
+ * executors those collectors resume inside the transaction, which Room forbids (and a device never does).
+ */
+class TestDeps(scope: TestScope, dir: File, directExecutors: Boolean = true) {
     val db: LibraryDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), LibraryDatabase::class.java)
         .allowMainThreadQueries()
-        .setQueryExecutor { it.run() }
-        .setTransactionExecutor { it.run() }
+        .apply { if (directExecutors) setQueryExecutor { it.run() }.setTransactionExecutor { it.run() } }
         .build()
     private val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "settings.preferences_pb") }
     val settings = SettingsRepository(store)

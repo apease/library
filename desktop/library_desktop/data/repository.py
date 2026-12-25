@@ -42,7 +42,7 @@ class BookRepository:
         device_id: str,
         clock: Callable[[], int] = lambda: time.time_ns() // 1_000_000,
     ):
-        self._db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
+        self._db = sqlite3.connect(path, isolation_level=None, check_same_thread=False, timeout=10)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode = WAL")
         self._db.executescript(resources.files(__package__).joinpath("schema.sql").read_text())

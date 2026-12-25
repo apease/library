@@ -19,6 +19,7 @@ class BookRepository(
     private val dao: BookDao,
     private val deviceId: suspend () -> String,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val onLocalChange: () -> Unit = {},
 ) {
     fun observe(query: String = "", location: Location? = null): Flow<List<Book>> =
         dao.observe(query.trim(), location)
@@ -74,6 +75,7 @@ class BookRepository(
     suspend fun delete(id: String): Boolean {
         val current = dao.get(id) ?: return false
         dao.upsert(current.copy(updatedAt = nextTimestamp(current), updatedBy = deviceId(), deleted = true, dirty = true))
+        onLocalChange()
         return true
     }
 
@@ -83,6 +85,7 @@ class BookRepository(
     private suspend fun save(book: Book): SaveResult {
         BookValidator.validate(book)?.let { return SaveResult.Invalid(it) }
         dao.upsert(book)
+        onLocalChange()
         return SaveResult.Saved(book)
     }
 

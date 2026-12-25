@@ -3,6 +3,7 @@ package org.home.library.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -15,6 +16,19 @@ data class LibrarySettings(
     val defaultLocationDetail: String? = null,
     val googleBooksApiKey: String? = null,
 )
+
+/** Where and how this phone syncs (docs/sync-protocol.md). Null fields mean "not paired". */
+data class SyncState(
+    val baseUrl: String? = null,
+    val token: String? = null,
+    val serverId: String? = null,
+    val serverName: String? = null,
+    val sinceSeq: Long = 0,
+    val lastSyncAt: Long? = null,
+    val lastMessage: String? = null,
+) {
+    val paired: Boolean get() = baseUrl != null && token != null && serverId != null
+}
 
 /** Persistent settings backed by a Preferences [DataStore]. */
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -46,6 +60,50 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
+    val sync: Flow<SyncState> = store.data.map { p ->
+        SyncState(p[SYNC_URL], p[SYNC_TOKEN], p[SYNC_SERVER_ID], p[SYNC_SERVER_NAME], p[SYNC_SINCE] ?: 0, p[SYNC_LAST_AT], p[SYNC_MESSAGE])
+    }
+
+    suspend fun pair(baseUrl: String, token: String, serverId: String, serverName: String?) {
+        store.edit { p ->
+            p[SYNC_URL] = baseUrl
+            p[SYNC_TOKEN] = token
+            p[SYNC_SERVER_ID] = serverId
+            if (serverName == null) p.remove(SYNC_SERVER_NAME) else p[SYNC_SERVER_NAME] = serverName
+            p[SYNC_SINCE] = 0
+            p.remove(SYNC_LAST_AT)
+            p.remove(SYNC_MESSAGE)
+        }
+    }
+
+    suspend fun unpair() {
+        store.edit { p ->
+            listOf(SYNC_URL, SYNC_TOKEN, SYNC_SERVER_ID, SYNC_SERVER_NAME, SYNC_MESSAGE).forEach { p.remove(it) }
+            p.remove(SYNC_LAST_AT)
+            p.remove(SYNC_SINCE)
+        }
+    }
+
+    suspend fun setSinceSeq(seq: Long) {
+        store.edit { it[SYNC_SINCE] = seq }
+    }
+
+    /** Records the outcome of a sync attempt; [at] is set only for successful ones. */
+    suspend fun recordSync(message: String?, at: Long?) {
+        store.edit { p ->
+            if (message == null) p.remove(SYNC_MESSAGE) else p[SYNC_MESSAGE] = message
+            if (at != null) p[SYNC_LAST_AT] = at
+        }
+    }
+
+    /** After the computer's library was replaced: start over against [serverId]. */
+    suspend fun resetServer(serverId: String) {
+        store.edit { p ->
+            p[SYNC_SERVER_ID] = serverId
+            p[SYNC_SINCE] = 0
+        }
+    }
+
     /** This installation's sync identity, created on first use and then fixed. */
     suspend fun deviceId(): String {
         store.data.first()[DEVICE_ID]?.let { return it }
@@ -59,5 +117,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val DEFAULT_LOCATION_DETAIL = stringPreferencesKey("default_location_detail")
         val GOOGLE_BOOKS_API_KEY = stringPreferencesKey("google_books_api_key")
         val DEVICE_ID = stringPreferencesKey("device_id")
+        val SYNC_URL = stringPreferencesKey("sync_url")
+        val SYNC_TOKEN = stringPreferencesKey("sync_token")
+        val SYNC_SERVER_ID = stringPreferencesKey("sync_server_id")
+        val SYNC_SERVER_NAME = stringPreferencesKey("sync_server_name")
+        val SYNC_SINCE = longPreferencesKey("sync_since_seq")
+        val SYNC_LAST_AT = longPreferencesKey("sync_last_at")
+        val SYNC_MESSAGE = stringPreferencesKey("sync_message")
     }
 }

@@ -39,6 +39,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty("library.spec.dir", rootProject.file("../spec").absolutePath)
+            it.systemProperty("library.desktop.dir", rootProject.file("../desktop").absolutePath)
             it.environment("LIBRARY_LIVE_TESTS", System.getenv("LIBRARY_LIVE_TESTS") ?: "")
         }
     }
@@ -74,11 +75,13 @@ dependencies {
     implementation(libs.mlkit.barcode)
     implementation(libs.mlkit.text)
     implementation(libs.coil.compose)
+    implementation(libs.androidx.work.runtime.ktx)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.androidx.work.testing)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.test.manifest)

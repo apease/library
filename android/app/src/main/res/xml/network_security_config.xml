@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sync talks to the desktop app over plain HTTP on the home network, at
+  whatever address the pairing code names, so cleartext must be allowed
+  (Android cannot scope this to private address ranges). Book lookups use
+  HTTPS URLs regardless. Sync over TLS is planned for protocol 1.1.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

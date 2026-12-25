@@ -4,10 +4,12 @@ from gi.repository import Adw
 
 from .context import AppContext
 from .location import LocationRows
+from .phones_page import PhonesPage
+from .sync_controller import SyncController
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
-    def __init__(self, ctx: AppContext):
+    def __init__(self, ctx: AppContext, sync: SyncController | None = None):
         super().__init__(title="Preferences")
         settings = ctx.settings.load()
         page = Adw.PreferencesPage(title="General", icon_name="preferences-system-symbolic")
@@ -36,3 +38,6 @@ class PreferencesDialog(Adw.PreferencesDialog):
         books.add(self.key_row)
         page.add(books)
         self.add(page)
+        self.phones = PhonesPage(sync) if sync else None
+        if self.phones:
+            self.add(self.phones)
