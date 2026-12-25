@@ -1,6 +1,6 @@
 # Home Library Filing System - Software Development Plan
 
-Version 0.1 - 2026-12-25 - Status: draft for review
+Version 0.2 - 2026-12-25 - Status: approved; M0 and M1 complete
 
 ## 1. Purpose and scope
 
@@ -95,8 +95,8 @@ same JSON test vectors from `spec/test-vectors/`.
      the user to scan the ISBN barcode on the inside cover or type the ISBN
      if the UPC lookup fails, since bibliographic services index UPCs
      poorly.
-   - Lookup order: Open Library `/isbn/{isbn}.json` (+ author and publisher
-     resolution) -> Google Books `volumes?q=isbn:{isbn}` (no key needed for
+   - Lookup order: Open Library `/api/books?bibkeys=ISBN:{isbn}&jscmd=data`
+     (one request returns resolved author and publisher names) -> Google Books `volumes?q=isbn:{isbn}` (no key needed for
      low volumes; an optional key can be set). First complete hit wins;
      fields missing from one source are filled from the other.
 2. **Cover path (probabilistic).** OCR the cover, keep the largest text
@@ -171,15 +171,17 @@ paired server URL and token, optional Google Books API key.
   256-bit token; the phone scans it (same scanner as books). Manual entry
   is also supported. Tokens can be revoked on the desktop.
 - **Protocol:** one endpoint, `POST /api/v1/sync`, request
-  `{device_id, since_seq, changes[]}`, response
-  `{server_seq, changes[], conflicts_resolved}`. The phone sends all rows
-  with `dirty=1`, the server merges them, then returns every row with
-  `server_seq > since_seq`. The phone stores the new `server_seq` and
-  clears `dirty` only for rows the server acknowledged.
+  `{device_id, server_id, since_seq, changes[]}`, response
+  `{accepted[], rejected[], changes[], next_seq, more}`. The phone sends
+  all rows with `dirty=1`; the server merges them and returns the stored
+  version of each one it accepted (winning or not) plus every row with
+  `server_seq > since_seq`, paged. The phone stores `next_seq` and clears
+  `dirty` only for rows unchanged since they were sent.
 - **Merge rule:** per-record last-writer-wins on `(updated_at, updated_by)`;
   a delete is just an update with `deleted=1`, so it wins or loses by the
-  same rule. Clock skew is bounded by the server, which rejects
-  `updated_at` more than 24 h in the future.
+  same rule. Clock skew is bounded by the server, which clamps an
+  `updated_at` more than 24 h in the future to its own time (rejecting it
+  would make the phone resend it forever).
 - **Idempotency:** applying the same change twice is a no-op, so an
   interrupted sync is simply retried.
 - **Triggers:** manual "Sync now", on app start, and a periodic
@@ -217,8 +219,8 @@ library/
 
 | # | Milestone | Deliverables | Exit criteria |
 |---|-----------|--------------|---------------|
-| M0 | Project setup | Repo, plan, CI skeleton, Android SDK + Gradle wrapper, Python package skeleton | Empty app builds to APK; `pytest` runs |
-| M1 | Shared spec | `schema.sql`, sync protocol doc, test vectors (ISBN checksums, ISBN-10<->13, UPC, merge cases, API response fixtures) | Reviewed |
+| M0 | Project setup | Repo, plan, CI skeleton, Android SDK + Gradle wrapper, Python package skeleton | Empty app builds to APK; `pytest` runs. Done 2026-12-25 |
+| M1 | Shared spec | `schema.sql`, sync protocol doc, test vectors (ISBN checksums, ISBN-10<->13, UPC, merge cases, API response fixtures) | Reviewed. Done 2026-12-25 except Google Books fixtures, moved to M3 |
 | M2 | Core data layer | Room entities/DAO/repository; Python SQLite repository; default-location settings | Unit tests pass on both |
 | M3 | Lookup | ISBN normalisation; Open Library and Google Books clients with fixture-based tests; candidate ranking for cover search | Tests pass against recorded fixtures; live smoke test |
 | M4 | Android UI + scanning | Book list, search/filter, detail/edit with location picker and conditional detail prompt, settings, CameraX barcode screen, cover OCR screen, candidate chooser, manual entry | Can add a real book by barcode and by cover on a device/emulator |
@@ -283,7 +285,7 @@ Current machine status (checked 2026-12-25):
 |------|--------|------------|
 | UPC on mass-market paperbacks does not map to an ISBN in public APIs | Book not found | Prompt to scan the inside ISBN or type it; fall back to cover search |
 | Cover OCR is unreliable (stylised fonts) | Wrong or no match | Always show candidates for confirmation; allow editing search text; manual entry |
-| Open Library / Google Books rate limits or outages | Lookups fail | Two providers; queue and retry offline scans; optional API key |
+| Open Library / Google Books rate limits or outages | Lookups fail | Two providers; queue and retry offline scans; optional API key. Observed 2026-12-25: keyless Google Books returned HTTP 429, so Open Library is primary and a key may be needed for Google Books |
 | Phone and desktop clocks differ | Wrong conflict winner | Server-side future-time bound; tie-break on device id; conflict count reported to the user |
 | LAN sync exposed to other devices on the network | Data disclosure | Bearer token from QR pairing; bind to LAN interface; TLS in v1.1 |
 | Two implementations drift | Sync bugs | Single written spec plus shared test vectors run by both suites |

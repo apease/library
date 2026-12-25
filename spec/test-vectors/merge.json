@@ -1,0 +1,13 @@
+{
+  "description": "Version order from sync-protocol 6.1. Compare (updated_at, updated_by); greater wins; equal pairs are the same version. `deleted` never affects the order.",
+  "cases": [
+    {"name": "newer timestamp wins",          "a": {"updated_at": 2000, "updated_by": "phone"},  "b": {"updated_at": 1000, "updated_by": "phone"},  "winner": "a"},
+    {"name": "older timestamp loses",         "a": {"updated_at": 1000, "updated_by": "zzz"},    "b": {"updated_at": 1001, "updated_by": "aaa"},    "winner": "b"},
+    {"name": "tie broken by device id",       "a": {"updated_at": 1500, "updated_by": "desk-1"}, "b": {"updated_at": 1500, "updated_by": "phone-1"}, "winner": "b"},
+    {"name": "byte order, upper before lower","a": {"updated_at": 1500, "updated_by": "Z"},      "b": {"updated_at": 1500, "updated_by": "a"},      "winner": "b"},
+    {"name": "identical version",             "a": {"updated_at": 1500, "updated_by": "phone"},  "b": {"updated_at": 1500, "updated_by": "phone"},  "winner": "equal"},
+    {"name": "newer delete beats edit",       "a": {"updated_at": 3000, "updated_by": "phone", "deleted": true}, "b": {"updated_at": 2000, "updated_by": "desk", "deleted": false}, "winner": "a"},
+    {"name": "newer edit resurrects delete",  "a": {"updated_at": 3000, "updated_by": "phone", "deleted": true}, "b": {"updated_at": 4000, "updated_by": "desk", "deleted": false}, "winner": "b"},
+    {"name": "large timestamps compare as integers", "a": {"updated_at": 1766660000000, "updated_by": "a"}, "b": {"updated_at": 999999999999, "updated_by": "z"}, "winner": "a"}
+  ]
+}

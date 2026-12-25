@@ -1,0 +1,471 @@
+{
+ "description": "Client side of sync-protocol 6.3. Each record is merged over `defaults`. Start from `local` and `since_seq`; the request sends every dirty row; then apply `edits_in_flight` (local edits made while the request was outstanding, which set dirty = 1); then process `response`. Compare local rows' (id, updated_at, updated_by, deleted, dirty, title) with `rows_after`, plus `since_seq_after`, `sync_again` (response had more = true) and `rejected_ids`.",
+ "defaults": {
+  "title": "Untitled",
+  "subtitle": null,
+  "authors": [],
+  "publisher": "",
+  "published_year": null,
+  "isbn13": null,
+  "isbn10": null,
+  "upc": null,
+  "page_count": null,
+  "cover_url": null,
+  "location": "home",
+  "location_detail": null,
+  "notes": null,
+  "source": "manual",
+  "created_at": 1000
+ },
+ "cases": [
+  {
+   "name": "pushed change acknowledged and echoed",
+   "since_seq": 2,
+   "local": [
+    {
+     "id": "00000000-0000-4000-8000-000000000003",
+     "updated_at": 2000,
+     "updated_by": "phone-1",
+     "deleted": false,
+     "dirty": 1,
+     "title": "New"
+    }
+   ],
+   "edits_in_flight": [],
+   "response": {
+    "server_id": "server-A",
+    "server_time": 100000000000,
+    "accepted": [
+     "00000000-0000-4000-8000-000000000003"
+    ],
+    "rejected": [],
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 3,
+      "title": "New"
+     }
+    ],
+    "next_seq": 3,
+    "more": false
+   },
+   "expected": {
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "dirty": 0,
+      "title": "New"
+     }
+    ],
+    "since_seq_after": 3,
+    "sync_again": false,
+    "rejected_ids": []
+   }
+  },
+  {
+   "name": "losing change replaced by the server's winner",
+   "since_seq": 5,
+   "local": [
+    {
+     "id": "00000000-0000-4000-8000-000000000001",
+     "updated_at": 2500,
+     "updated_by": "phone-1",
+     "deleted": false,
+     "dirty": 1,
+     "title": "Phone title"
+    }
+   ],
+   "edits_in_flight": [],
+   "response": {
+    "server_id": "server-A",
+    "server_time": 100000000000,
+    "accepted": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rejected": [],
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 5,
+      "title": "Desk title"
+     }
+    ],
+    "next_seq": 5,
+    "more": false
+   },
+   "expected": {
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "desk",
+      "deleted": false,
+      "dirty": 0,
+      "title": "Desk title"
+     }
+    ],
+    "since_seq_after": 5,
+    "sync_again": false,
+    "rejected_ids": []
+   }
+  },
+  {
+   "name": "row edited while in flight stays dirty and keeps the newer local edit",
+   "since_seq": 5,
+   "local": [
+    {
+     "id": "00000000-0000-4000-8000-000000000001",
+     "updated_at": 2500,
+     "updated_by": "phone-1",
+     "deleted": false,
+     "dirty": 1,
+     "title": "First"
+    }
+   ],
+   "edits_in_flight": [
+    {
+     "id": "00000000-0000-4000-8000-000000000001",
+     "updated_at": 2600,
+     "updated_by": "phone-1",
+     "deleted": false,
+     "dirty": 1,
+     "title": "Second"
+    }
+   ],
+   "response": {
+    "server_id": "server-A",
+    "server_time": 100000000000,
+    "accepted": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rejected": [],
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 2500,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 6,
+      "title": "First"
+     }
+    ],
+    "next_seq": 6,
+    "more": false
+   },
+   "expected": {
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 2600,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "dirty": 1,
+      "title": "Second"
+     }
+    ],
+    "since_seq_after": 6,
+    "sync_again": false,
+    "rejected_ids": []
+   }
+  },
+  {
+   "name": "row edited while in flight still loses to a newer server row",
+   "since_seq": 5,
+   "local": [
+    {
+     "id": "00000000-0000-4000-8000-000000000001",
+     "updated_at": 2500,
+     "updated_by": "phone-1",
+     "deleted": false,
+     "dirty": 1,
+     "title": "First"
+    }
+   ],
+   "edits_in_flight": [
+    {
+     "id": "00000000-0000-4000-8000-000000000001",
+     "updated_at": 2600,
+     "updated_by": "phone-1",
+     "deleted": false,
+     "dirty": 1,
+     "title": "Second"
+    }
+   ],
+   "response": {
+    "server_id": "server-A",
+    "server_time": 100000000000,
+    "accepted": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rejected": [],
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 5,
+      "title": "Desk"
+     }
+    ],
+    "next_seq": 5,
+    "more": false
+   },
+   "expected": {
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "desk",
+      "deleted": false,
+      "dirty": 0,
+      "title": "Desk"
+     }
+    ],
+    "since_seq_after": 5,
+    "sync_again": false,
+    "rejected_ids": []
+   }
+  },
+  {
+   "name": "clamped timestamp from the server replaces the local future timestamp",
+   "since_seq": 0,
+   "local": [
+    {
+     "id": "00000000-0000-4000-8000-000000000006",
+     "updated_at": 100172800000,
+     "updated_by": "phone-1",
+     "deleted": false,
+     "dirty": 1
+    }
+   ],
+   "edits_in_flight": [],
+   "response": {
+    "server_id": "server-A",
+    "server_time": 100000000000,
+    "accepted": [
+     "00000000-0000-4000-8000-000000000006"
+    ],
+    "rejected": [],
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "updated_at": 100000000000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 1
+     }
+    ],
+    "next_seq": 1,
+    "more": false
+   },
+   "expected": {
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "updated_at": 100000000000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "dirty": 0
+     }
+    ],
+    "since_seq_after": 1,
+    "sync_again": false,
+    "rejected_ids": []
+   }
+  },
+  {
+   "name": "rejected change stays dirty and is reported",
+   "since_seq": 0,
+   "local": [
+    {
+     "id": "00000000-0000-4000-8000-000000000004",
+     "updated_at": 2000,
+     "updated_by": "phone-1",
+     "deleted": false,
+     "dirty": 1,
+     "location": "loaned"
+    }
+   ],
+   "edits_in_flight": [],
+   "response": {
+    "server_id": "server-A",
+    "server_time": 100000000000,
+    "accepted": [],
+    "rejected": [
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "reason": "missing_location_detail"
+     }
+    ],
+    "changes": [],
+    "next_seq": 0,
+    "more": false
+   },
+   "expected": {
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "dirty": 1
+     }
+    ],
+    "since_seq_after": 0,
+    "sync_again": false,
+    "rejected_ids": [
+     "00000000-0000-4000-8000-000000000004"
+    ]
+   }
+  },
+  {
+   "name": "remote insert, remote delete applied; stale remote ignored",
+   "since_seq": 10,
+   "local": [
+    {
+     "id": "00000000-0000-4000-8000-000000000001",
+     "updated_at": 5000,
+     "updated_by": "phone-1",
+     "deleted": false,
+     "dirty": 0,
+     "title": "Mine"
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000000002",
+     "updated_at": 1000,
+     "updated_by": "desk",
+     "deleted": false,
+     "dirty": 0,
+     "title": "Doomed"
+    }
+   ],
+   "edits_in_flight": [],
+   "response": {
+    "server_id": "server-A",
+    "server_time": 100000000000,
+    "accepted": [],
+    "rejected": [],
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 4000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 11,
+      "title": "Old"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 2000,
+      "updated_by": "desk",
+      "deleted": true,
+      "server_seq": 12,
+      "title": "Doomed"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "updated_at": 3000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 13,
+      "title": "From desk"
+     }
+    ],
+    "next_seq": 13,
+    "more": false
+   },
+   "expected": {
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 5000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "dirty": 0,
+      "title": "Mine"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 2000,
+      "updated_by": "desk",
+      "deleted": true,
+      "dirty": 0,
+      "title": "Doomed"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "updated_at": 3000,
+      "updated_by": "desk",
+      "deleted": false,
+      "dirty": 0,
+      "title": "From desk"
+     }
+    ],
+    "since_seq_after": 13,
+    "sync_again": false,
+    "rejected_ids": []
+   }
+  },
+  {
+   "name": "more pages pending",
+   "since_seq": 0,
+   "local": [],
+   "edits_in_flight": [],
+   "response": {
+    "server_id": "server-A",
+    "server_time": 100000000000,
+    "accepted": [],
+    "rejected": [],
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1001,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1002,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 2
+     }
+    ],
+    "next_seq": 2,
+    "more": true
+   },
+   "expected": {
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1001,
+      "updated_by": "desk",
+      "deleted": false,
+      "dirty": 0
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1002,
+      "updated_by": "desk",
+      "deleted": false,
+      "dirty": 0
+     }
+    ],
+    "since_seq_after": 2,
+    "sync_again": true,
+    "rejected_ids": []
+   }
+  }
+ ]
+}

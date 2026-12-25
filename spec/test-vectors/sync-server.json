@@ -1,0 +1,889 @@
+{
+ "description": "Server side of sync-protocol 6.2. Each record is merged over `defaults`. Load `initial.rows` with their server_seq and set the counter to `initial.seq`; send `request` at `server_time` (with `page_limit` when given, else 500). Compare the response's accepted ids (in order), rejected, the ids of `changes` (in order), next_seq and more; then compare the stored rows' (id, updated_at, updated_by, deleted, server_seq) with `rows_after` and the counter with `seq_after`. Cases with `error` expect that HTTP status and error code instead, and no state change.",
+ "server_id": "server-A",
+ "defaults": {
+  "title": "Untitled",
+  "subtitle": null,
+  "authors": [],
+  "publisher": "",
+  "published_year": null,
+  "isbn13": null,
+  "isbn10": null,
+  "upc": null,
+  "page_count": null,
+  "cover_url": null,
+  "location": "home",
+  "location_detail": null,
+  "notes": null,
+  "source": "manual",
+  "created_at": 1000
+ },
+ "cases": [
+  {
+   "name": "first sync of an empty phone",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 2,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1100,
+      "updated_by": "desk",
+      "deleted": true,
+      "server_seq": 2
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 0,
+    "changes": []
+   },
+   "expected": {
+    "accepted": [],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000002"
+    ],
+    "next_seq": 2,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1100,
+      "updated_by": "desk",
+      "deleted": true,
+      "server_seq": 2
+     }
+    ],
+    "seq_after": 2
+   }
+  },
+  {
+   "name": "phone adds a new book; unknown fields ignored",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 2,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1100,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 2
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 2,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "title": "New book",
+      "shelf": "3"
+     }
+    ]
+   },
+   "expected": {
+    "accepted": [
+     "00000000-0000-4000-8000-000000000003"
+    ],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000003"
+    ],
+    "next_seq": 3,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1100,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 2
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 3
+     }
+    ],
+    "seq_after": 3
+   }
+  },
+  {
+   "name": "phone edit loses to a newer desktop edit and the old winner is returned",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 5,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 5,
+      "title": "Desk title"
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 5,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 2500,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "title": "Phone title"
+     }
+    ]
+   },
+   "expected": {
+    "accepted": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "next_seq": 5,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 5
+     }
+    ],
+    "seq_after": 5
+   }
+  },
+  {
+   "name": "equal timestamps broken by device id",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 5,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "desk-1",
+      "deleted": false,
+      "server_seq": 5
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 5,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "phone-1",
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "accepted": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "next_seq": 6,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 6
+     }
+    ],
+    "seq_after": 6
+   }
+  },
+  {
+   "name": "resending an already applied change is a no-op",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 3,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 3
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 2,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "accepted": [
+     "00000000-0000-4000-8000-000000000003"
+    ],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000003"
+    ],
+    "next_seq": 3,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 3
+     }
+    ],
+    "seq_after": 3
+   }
+  },
+  {
+   "name": "invalid change rejected, valid one in the same request accepted",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 0,
+    "rows": []
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 0,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "location": "loaned"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "location": "loaned",
+      "location_detail": "Alice"
+     }
+    ]
+   },
+   "expected": {
+    "accepted": [
+     "00000000-0000-4000-8000-000000000005"
+    ],
+    "rejected": [
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "reason": "missing_location_detail"
+     }
+    ],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000005"
+    ],
+    "next_seq": 1,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 1
+     }
+    ],
+    "seq_after": 1
+   }
+  },
+  {
+   "name": "timestamp more than 24h ahead is clamped; exactly 24h is kept",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 0,
+    "rows": []
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 0,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "updated_at": 100086400001,
+      "updated_by": "phone-1",
+      "deleted": false
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "updated_at": 100086400000,
+      "updated_by": "phone-1",
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "accepted": [
+     "00000000-0000-4000-8000-000000000006",
+     "00000000-0000-4000-8000-000000000007"
+    ],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000006",
+     "00000000-0000-4000-8000-000000000007"
+    ],
+    "next_seq": 2,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "updated_at": 100000000000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "updated_at": 100086400000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 2
+     }
+    ],
+    "seq_after": 2
+   }
+  },
+  {
+   "name": "clamped change still loses to a newer stored row",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 1,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "updated_at": 100000000010,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 1,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "updated_at": 100086400001,
+      "updated_by": "phone-1",
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "accepted": [
+     "00000000-0000-4000-8000-000000000006"
+    ],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000006"
+    ],
+    "next_seq": 1,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "updated_at": 100000000010,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     }
+    ],
+    "seq_after": 1
+   }
+  },
+  {
+   "name": "phone delete beats an older edit",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 5,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 3000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 5
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 5,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 4000,
+      "updated_by": "phone-1",
+      "deleted": true
+     }
+    ]
+   },
+   "expected": {
+    "accepted": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "next_seq": 6,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 4000,
+      "updated_by": "phone-1",
+      "deleted": true,
+      "server_seq": 6
+     }
+    ],
+    "seq_after": 6
+   }
+  },
+  {
+   "name": "pagination, first page",
+   "server_time": 100000000000,
+   "page_limit": 2,
+   "initial": {
+    "seq": 5,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1001,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1002,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 2
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 1003,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 3
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "updated_at": 1004,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 4
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "updated_at": 1005,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 5
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 0,
+    "changes": []
+   },
+   "expected": {
+    "accepted": [],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000002"
+    ],
+    "next_seq": 2,
+    "more": true,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1001,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1002,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 2
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 1003,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 3
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "updated_at": 1004,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 4
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "updated_at": 1005,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 5
+     }
+    ],
+    "seq_after": 5
+   }
+  },
+  {
+   "name": "pagination, last page",
+   "server_time": 100000000000,
+   "page_limit": 2,
+   "initial": {
+    "seq": 5,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1001,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1002,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 2
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 1003,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 3
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "updated_at": 1004,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 4
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "updated_at": 1005,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 5
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 4,
+    "changes": []
+   },
+   "expected": {
+    "accepted": [],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000005"
+    ],
+    "next_seq": 5,
+    "more": false,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1001,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1002,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 2
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 1003,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 3
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "updated_at": 1004,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 4
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "updated_at": 1005,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 5
+     }
+    ],
+    "seq_after": 5
+   }
+  },
+  {
+   "name": "pagination does not jump past the cut to the phone's own write",
+   "server_time": 100000000000,
+   "page_limit": 2,
+   "initial": {
+    "seq": 4,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1001,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1002,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 2
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 1003,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 3
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "updated_at": 1004,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 4
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 0,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false
+     }
+    ]
+   },
+   "expected": {
+    "accepted": [
+     "00000000-0000-4000-8000-000000000005"
+    ],
+    "rejected": [],
+    "change_ids": [
+     "00000000-0000-4000-8000-000000000005",
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000002"
+    ],
+    "next_seq": 2,
+    "more": true,
+    "rows_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1001,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "updated_at": 1002,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 2
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "updated_at": 1003,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 3
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "updated_at": 1004,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 4
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "updated_at": 2000,
+      "updated_by": "phone-1",
+      "deleted": false,
+      "server_seq": 5
+     }
+    ],
+    "seq_after": 5
+   }
+  },
+  {
+   "name": "wrong server id",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 1,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     }
+    ]
+   },
+   "request": {
+    "protocol": 1,
+    "device_id": "phone-1",
+    "server_id": "server-B",
+    "since_seq": 1,
+    "changes": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 9000,
+      "updated_by": "phone-1",
+      "deleted": false
+     }
+    ]
+   },
+   "error": {
+    "status": 409,
+    "error": "server_changed"
+   }
+  },
+  {
+   "name": "unsupported protocol",
+   "server_time": 100000000000,
+   "initial": {
+    "seq": 1,
+    "rows": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "updated_at": 1000,
+      "updated_by": "desk",
+      "deleted": false,
+      "server_seq": 1
+     }
+    ]
+   },
+   "request": {
+    "protocol": 2,
+    "device_id": "phone-1",
+    "server_id": "server-A",
+    "since_seq": 1,
+    "changes": []
+   },
+   "error": {
+    "status": 426,
+    "error": "protocol_unsupported"
+   }
+  }
+ ]
+}

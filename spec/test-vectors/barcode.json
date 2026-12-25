@@ -1,0 +1,15 @@
+{
+  "description": "Classify a decoded barcode. `format` is the scanner's symbology name. `kind` is `isbn` (use `isbn13`), `upc` (use `upc`, then ask for the ISBN if lookup fails), `invalid` (check digit wrong), or `other` (not a book code).",
+  "cases": [
+    {"format": "EAN_13",  "raw": "9780262033848", "kind": "isbn", "isbn13": "9780262033848"},
+    {"format": "EAN_13",  "raw": "9791098765438", "kind": "isbn", "isbn13": "9791098765438"},
+    {"format": "EAN_13",  "raw": "9780262033847", "kind": "invalid"},
+    {"format": "EAN_13",  "raw": "5901234123457", "kind": "other"},
+    {"format": "UPC_A",   "raw": "070999602004",  "kind": "upc",  "upc": "070999602004"},
+    {"format": "UPC_A",   "raw": "036000291452",  "kind": "upc",  "upc": "036000291452"},
+    {"format": "UPC_A",   "raw": "070999602005",  "kind": "invalid"},
+    {"format": "EAN_13",  "raw": "0070999602004", "kind": "upc",  "upc": "070999602004", "note": "some scanners report UPC-A as EAN-13 with a leading 0"},
+    {"format": "QR_CODE", "raw": "libsync://192.168.1.10:8765/?token=abc&server=x", "kind": "other"},
+    {"format": "CODE_128","raw": "9780262033848", "kind": "other", "note": "only EAN-13 and UPC-A symbologies are trusted as book codes"}
+  ]
+}

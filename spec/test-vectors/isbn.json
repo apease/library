@@ -1,0 +1,20 @@
+{
+  "description": "ISBN normalisation. `input` is what a user typed or a scanner returned. When `valid` is true, `isbn13` is the normalised ISBN-13 and `isbn10` the ISBN-10 equivalent (null for 979 prefixes, which have none).",
+  "cases": [
+    {"input": "9780262033848",      "valid": true,  "isbn13": "9780262033848", "isbn10": "0262033844"},
+    {"input": "978-0-262-03384-8",  "valid": true,  "isbn13": "9780262033848", "isbn10": "0262033844"},
+    {"input": " 978 0262033848 ",   "valid": true,  "isbn13": "9780262033848", "isbn10": "0262033844"},
+    {"input": "0262033844",         "valid": true,  "isbn13": "9780262033848", "isbn10": "0262033844"},
+    {"input": "0-14-044913-2",      "valid": true,  "isbn13": "9780140449136", "isbn10": "0140449132"},
+    {"input": "080442957X",         "valid": true,  "isbn13": "9780804429573", "isbn10": "080442957X"},
+    {"input": "080442957x",         "valid": true,  "isbn13": "9780804429573", "isbn10": "080442957X"},
+    {"input": "9791098765438",      "valid": true,  "isbn13": "9791098765438", "isbn10": null},
+    {"input": "9780262033849",      "valid": false},
+    {"input": "0262033845",         "valid": false},
+    {"input": "978026203384X",      "valid": false},
+    {"input": "5901234123457",      "valid": false, "note": "valid EAN-13 but not a Bookland (978/979) prefix"},
+    {"input": "12345",              "valid": false},
+    {"input": "",                   "valid": false},
+    {"input": "ISBN 9780262033848", "valid": false, "note": "letters other than a final X are not stripped"}
+  ]
+}
