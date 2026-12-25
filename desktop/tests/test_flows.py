@@ -101,9 +101,11 @@ def test_cover_flow_from_ocr_to_edition(env):
     net.routes[OL_SEARCH] = fixture("openlibrary/search-introduction-to-algorithms-cormen.json")
     net.routes[OL_EDITIONS] = fixture("openlibrary/editions-OL4781294W.json")
     flow = cover.CoverFlow(settings, net.service())
-    q = flow.on_ocr([OcrLine("THOMAS H. CORMEN", 40), OcrLine("INTRODUCTION TO", 90), OcrLine("ALGORITHMS", 95)])
-    assert q == cover.Query("INTRODUCTION TO ALGORITHMS", "THOMAS H. CORMEN")
-    results = flow.search(q.title, q.author)
+    q = flow.on_ocr([OcrLine("THOMAS H. CORMEN", 95), OcrLine("INTRODUCTION TO", 40), OcrLine("ALGORITHMS", 90)])
+    assert q == cover.Query("THOMAS H. CORMEN ALGORITHMS")
+    assert flow.evidence == ("THOMAS H. CORMEN", "INTRODUCTION TO", "ALGORITHMS")
+    results = flow.search(q.text)
+    assert len(net.requests) == 3
     editions = flow.choose(results.candidates[0])
     found = flow.choose(editions.editions[1])
     assert found.draft.isbn13 == "9780262046305" and len(found.draft.authors) == 4
@@ -114,9 +116,22 @@ def test_cover_back_and_failures(env):
     settings, _, _, net = env
     net.routes[OL_SEARCH] = ProviderError("down")
     flow = cover.CoverFlow(settings, net.service())
-    assert flow.on_ocr([]) == cover.Query("", "", no_text=True)
-    assert isinstance(flow.search("Dune", ""), cover.Failed)
-    assert flow.back() and flow.state == cover.Query("Dune", "")
+    assert flow.on_ocr([]) == cover.Query("", no_text=True)
+    assert isinstance(flow.search("Dune"), cover.Failed)
+    assert flow.back() and flow.state == cover.Query("Dune")
     assert flow.back() and flow.state == cover.Capture()
     assert not flow.back()
-    assert flow.enter_manually(flow.search("Dune", "Herbert").query).authors == ("Herbert",)
+    assert flow.enter_manually(flow.search("Dune Herbert").query).title == "Dune Herbert"
+
+
+def test_cover_edited_search_keeps_ocr_evidence(env):
+    settings, _, _, net = env
+    net.routes[OL_SEARCH] = fixture("openlibrary/search-introduction-to-algorithms-cormen.json")
+    flow = cover.CoverFlow(settings, net.service())
+    flow.on_ocr([OcrLine("WKAZZ rE", 99), OcrLine("THOMAS H. CORMEN", 40)])
+    results = flow.search("introduction algorithms")
+    assert len(net.requests) == 1 and "q=introduction+algorithms" in net.requests[0]
+    assert results.query.evidence == ("WKAZZ rE", "THOMAS H. CORMEN", "introduction algorithms")
+    assert results.candidates[0].work_key == "OL4781294W"
+    draft = flow.use_work(results.candidates[0])
+    assert draft.title == "Introduction to Algorithms" and draft.isbn13 is None

@@ -2,9 +2,9 @@ package org.home.library.lookup
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.float
+import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -91,10 +91,18 @@ class LookupVectorsTest {
         for (c in SpecFiles.cases("cover-query")) {
             val lines = c["lines"]!!.jsonArray.map {
                 val o = it.jsonObject
-                OcrLine(o["text"]!!.jsonPrimitive.content, o["height"]!!.jsonPrimitive.float)
+                OcrLine(o["text"]!!.jsonPrimitive.content, o["height"]!!.jsonPrimitive.float, o["confidence"]?.jsonPrimitive?.floatOrNull)
             }
-            val expected = (c["expected"] as? JsonObject)?.let { CoverQuery(it.str("title")!!, it.str("author")) }
-            assertEquals(c.str("name"), expected, CoverSearch.buildQuery(lines))
+            var query = CoverSearch.buildQuery(lines)
+            c.str("edited")?.let { edited -> query = query?.edited(edited) }
+            val expected = c["expected"] as? JsonObject
+            if (expected == null) {
+                assertEquals(c.str("name"), null, query)
+            } else {
+                fun list(key: String) = expected[key]!!.jsonArray.map { it.jsonPrimitive.content }
+                val q = query!!
+                assertEquals(c.str("name"), listOf(expected.str("text"), list("parts"), list("evidence"), list("searches")), listOf(q.text, q.parts, q.evidence, q.searches))
+            }
         }
     }
 
@@ -103,8 +111,8 @@ class LookupVectorsTest {
         for (c in SpecFiles.cases("ranking")) {
             val ids = c["candidates"]!!.jsonArray.map { it.jsonObject.str("id")!! }
             val list = c["candidates"]!!.jsonArray.map { candidate(it)!! }
-            val q = c["query"]!!.jsonObject
-            val ranked = CoverSearch.rank(CoverQuery(q.str("title")!!, q["author"]?.takeUnless { it is JsonNull }.clean()), list)
+            val evidence = c["evidence"]!!.jsonArray.map { it.jsonPrimitive.content }
+            val ranked = CoverSearch.rank(CoverQuery("", emptyList(), evidence), list)
             val expected = c["expected"]!!.jsonArray.map { it.jsonPrimitive.content }
             assertEquals(c.str("name"), expected, ranked.map { r -> ids[list.indexOfFirst { it === r }] })
         }

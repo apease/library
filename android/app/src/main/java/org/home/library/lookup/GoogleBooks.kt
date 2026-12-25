@@ -10,10 +10,8 @@ object GoogleBooks {
 
     fun isbnUrl(isbn13: String, key: String) = "$VOLUMES?" + formEncode(listOf("q" to "isbn:$isbn13", "key" to key))
 
-    fun searchUrl(title: String, author: String?, key: String): String {
-        val q = "intitle:$title" + if (author.isNullOrBlank()) "" else " inauthor:$author"
-        return "$VOLUMES?" + formEncode(listOf("q" to q, "maxResults" to "10", "key" to key))
-    }
+    fun searchUrl(search: String, key: String) =
+        "$VOLUMES?" + formEncode(listOf("q" to search, "maxResults" to "10", "key" to key))
 
     fun parseVolumes(data: JsonElement): List<Candidate> = data.obj()?.get("items").list().mapNotNull { item ->
         val info = item.obj()?.get("volumeInfo").obj() ?: return@mapNotNull null

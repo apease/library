@@ -6,7 +6,7 @@ import pytest
 from conftest import SPEC
 
 from library_desktop.data import Location
-from library_desktop.lookup import CoverQuery, LookupService, ProviderError
+from library_desktop.lookup import CoverQuery, LookupService, OcrLine, ProviderError, build_query
 from library_desktop.lookup.service import http_fetch
 
 
@@ -71,13 +71,28 @@ def test_all_providers_failing_raises():
         LookupService(FakeNet({OL_ISBN: ProviderError("down")})).by_isbn("9780262033848")
 
 
-def test_cover_search_ranks_and_sends_title_and_author():
+def test_cover_search_sends_each_search_and_ranks():
     net = FakeNet({OL_SEARCH: load("openlibrary/search-introduction-to-algorithms-cormen.json")})
-    results = LookupService(net).search_cover(CoverQuery("INTRODUCTION TO ALGORITHMS", "THOMAS H. CORMEN"))
-    params = urllib.parse.parse_qs(urllib.parse.urlsplit(net.requests[0]).query)
-    assert params["title"] == ["INTRODUCTION TO ALGORITHMS"] and params["author"] == ["THOMAS H. CORMEN"]
+    query = build_query([OcrLine("THOMAS H. CORMEN", 95), OcrLine("ALGORITHMS", 90), OcrLine("INTRODUCTION TO", 40)])
+    results = LookupService(net).search_cover(query)
+    sent = [urllib.parse.parse_qs(urllib.parse.urlsplit(r).query)["q"][0] for r in net.requests]
+    assert sent == ["thomas cormen algorithms", "thomas cormen", "algorithms"]
     assert results[0].work_key == "OL4781294W"
-    assert all(r.work_key for r in results)
+    assert len({r.work_key for r in results}) == len(results)
+
+
+def test_cover_search_survives_some_failed_requests():
+    class Flaky(FakeNet):
+        def __call__(self, url):
+            if "q=thomas+cormen&" in url:
+                raise ProviderError("timeout")
+            return super().__call__(url)
+
+    net = Flaky({OL_SEARCH: load("openlibrary/search-introduction-to-algorithms-cormen.json")})
+    query = build_query([OcrLine("THOMAS H. CORMEN", 95), OcrLine("ALGORITHMS", 90)])
+    assert LookupService(net).search_cover(query)
+    with pytest.raises(ProviderError):
+        LookupService(FakeNet({OL_SEARCH: ProviderError("down")})).search_cover(query)
 
 
 def test_editions_of_work_and_draft():
@@ -85,7 +100,7 @@ def test_editions_of_work_and_draft():
     net = FakeNet({editions_url: load("openlibrary/editions-OL4781294W.json")})
     service = LookupService(net)
     search = FakeNet({OL_SEARCH: load("openlibrary/search-introduction-to-algorithms-cormen.json")})
-    work = LookupService(search).search_cover(CoverQuery("Introduction to Algorithms", "Cormen"))[0]
+    work = LookupService(search).search_cover(CoverQuery.typed("Introduction to Algorithms Cormen"))[0]
     editions = service.editions(work)
     assert len(editions) == 8 and editions[1].isbn13 == "9780262046305"
     draft = editions[1].to_draft(Location.LOANED, "Bob", upc=None)
@@ -98,7 +113,7 @@ def test_live_open_library():
     service = LookupService(http_fetch)
     book = service.by_isbn("9780262033848")
     assert book is not None and "Algorithms" in book.title
-    assert service.search_cover(CoverQuery("Crime and Punishment", "Dostoevsky"))
+    assert service.search_cover(CoverQuery.typed("Crime and Punishment Dostoevsky"))
 
 
 class _Handler:

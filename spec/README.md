@@ -15,8 +15,8 @@ the two implementations cannot drift apart.
 | `test-vectors/lookup-openlibrary.json` | Parsing recorded Open Library responses |
 | `test-vectors/lookup-googlebooks.json` | Parsing Google Books responses (synthetic fixtures) |
 | `test-vectors/lookup-merge.json` | Merging ISBN results from two providers |
-| `test-vectors/cover-query.json` | Building a search query from cover OCR lines |
-| `test-vectors/ranking.json` | Ranking cover-search candidates |
+| `test-vectors/cover-query.json` | Cleaning cover OCR lines and building the searches |
+| `test-vectors/ranking.json` | Ranking cover-search candidates against the cover text |
 | `fixtures/openlibrary/` | Recorded Open Library responses |
 | `fixtures/googlebooks/` | Synthetic Google Books responses (see `SYNTHETIC.md` there) |
 

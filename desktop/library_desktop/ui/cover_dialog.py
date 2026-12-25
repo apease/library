@@ -55,15 +55,13 @@ class CoverDialog(Adw.Dialog):
 
         query_page = Adw.PreferencesPage()
         self.query_group = Adw.PreferencesGroup()
-        self.title_row = Adw.EntryRow(title="Title")
-        self.author_row = Adw.EntryRow(title="Author (optional)")
-        self.query_group.add(self.title_row)
-        self.query_group.add(self.author_row)
+        self.search_row = Adw.EntryRow(title="Search for (title and/or author)")
+        self.query_group.add(self.search_row)
         search = Gtk.Button(label="Search", halign=Gtk.Align.CENTER, margin_top=12)
         search.add_css_class("suggested-action")
         search.add_css_class("pill")
         search.connect("clicked", lambda *_: self.search())
-        self.title_row.connect("entry-activated", lambda *_: self.search())
+        self.search_row.connect("entry-activated", lambda *_: self.search())
         self.query_group.add(search)
         query_page.add(self.query_group)
         self.stack.add_named(query_page, "query")
@@ -102,11 +100,11 @@ class CoverDialog(Adw.Dialog):
         run_in_thread(lambda: read_cover(image), done)
 
     def search(self) -> None:
-        title, author = self.title_row.get_text(), self.author_row.get_text()
-        if not title.strip():
+        text = self.search_row.get_text()
+        if not text.strip():
             return
-        self._busy(f'Searching for "{title.strip()}"...')
-        run_in_thread(lambda: self.flow.search(title, author), lambda *_: self._render())
+        self._busy(f'Searching for "{text.strip()}"...')
+        run_in_thread(lambda: self.flow.search(text), lambda *_: self._render())
 
     def choose(self, candidate: Candidate) -> None:
         self._busy(f"Finding editions of {candidate.title}..." if candidate.work_key else "Opening...")
@@ -114,6 +112,10 @@ class CoverDialog(Adw.Dialog):
 
     def _manual(self, query: CoverQuery) -> None:
         self.flow.enter_manually(query)
+        self._render()
+
+    def _work_only(self, work: Candidate) -> None:
+        self.flow.use_work(work)
         self._render()
 
     def _render(self) -> None:
@@ -124,25 +126,22 @@ class CoverDialog(Adw.Dialog):
             if self.get_mapped():
                 self.camera.start()
         elif isinstance(s, cover.Query):
-            self.title_row.set_text(s.title)
-            self.author_row.set_text(s.author)
+            self.search_row.set_text(s.text)
+            read = self.flow.evidence
             self.query_group.set_description(
-                "No title could be read from the photo. Type it instead."
+                "Nothing could be read from the photo. Type the title or author instead."
                 if s.no_text
-                else "Check what was read from the cover, then search."
+                else "Read from the cover: " + " / ".join(read) + "\nEdit the search if it looks wrong, then search."
             )
             self.stack.set_visible_child_name("query")
         elif isinstance(s, cover.Results):
-            heading = f'No matches for "{s.query.title}".' if not s.candidates else "Which book is it?"
+            heading = f'No matches for "{s.query.text}".' if not s.candidates else "Which book is it?"
             self._show_list(heading, s.candidates, ("None of These - Enter by Hand", lambda: self._manual(s.query)))
         elif isinstance(s, cover.Editions):
             self._show_list(
                 "Which edition? Check the publisher and year on the copyright page.",
                 s.editions,
-                (
-                    "Not Listed - Enter by Hand",
-                    lambda: self._manual(CoverQuery(s.work.title, s.work.authors[0] if s.work.authors else None)),
-                ),
+                ("Not Listed - Enter by Hand", lambda: self._work_only(s.work)),
             )
         elif isinstance(s, cover.Failed):
             self._toast(f"Couldn't reach the book services: {s.message}")

@@ -13,9 +13,8 @@ def isbn_params(isbn13: str, key: str) -> dict[str, str]:
     return {"q": f"isbn:{isbn13}", "key": key}
 
 
-def search_params(title: str, author: str | None, key: str) -> dict[str, str]:
-    q = f"intitle:{title}" + (f" inauthor:{author}" if author else "")
-    return {"q": q, "maxResults": "10", "key": key}
+def search_params(search: str, key: str) -> dict[str, str]:
+    return {"q": search, "maxResults": "10", "key": key}
 
 
 def parse_volumes(data: Any) -> list[Candidate]:

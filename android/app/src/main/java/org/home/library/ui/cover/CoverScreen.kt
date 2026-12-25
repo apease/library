@@ -62,7 +62,6 @@ import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.home.library.data.BookDraft
 import org.home.library.lookup.Candidate
-import org.home.library.lookup.CoverQuery
 import org.home.library.ui.common.CameraDenied
 import org.home.library.ui.common.cameraPreview
 import org.home.library.ui.common.CoverThumb
@@ -108,9 +107,9 @@ fun CoverScreen(viewModel: CoverViewModel, onFound: (BookDraft) -> Unit, onBack:
                 )
                 CoverState.Reading -> Busy("Reading the cover...")
                 is CoverState.Query -> QueryForm(s, onSearch = viewModel::search, onRetake = { viewModel.back() })
-                is CoverState.Searching -> Busy("Searching for \"${s.query.title}\"...")
+                is CoverState.Searching -> Busy("Searching for \"${s.query.text}\"...")
                 is CoverState.Results -> CandidateList(
-                    heading = if (s.candidates.isEmpty()) "No matches for \"${s.query.title}\"." else "Which book is it?",
+                    heading = if (s.candidates.isEmpty()) "No matches for \"${s.query.text}\"." else "Which book is it?",
                     candidates = s.candidates,
                     onChoose = viewModel::choose,
                     footer = {
@@ -123,12 +122,12 @@ fun CoverScreen(viewModel: CoverViewModel, onFound: (BookDraft) -> Unit, onBack:
                     heading = "Which edition? Check the publisher and year on the copyright page.",
                     candidates = s.editions,
                     onChoose = viewModel::choose,
-                    footer = { TextButton(onClick = { viewModel.enterManually(CoverQuery(s.work.title, s.work.authors.firstOrNull())) }) { Text("Not listed - enter by hand") } },
+                    footer = { TextButton(onClick = { viewModel.useWork(s.work) }) { Text("Not listed - enter by hand") } },
                 )
                 is CoverState.Failed -> Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Couldn't reach the book services: ${s.message}")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { viewModel.search(s.query.title, s.query.author.orEmpty()) }) { Text("Try again") }
+                        Button(onClick = { viewModel.search(s.query.text) }) { Text("Try again") }
                         OutlinedButton(onClick = { viewModel.enterManually(s.query) }) { Text("Enter by hand") }
                     }
                 }
@@ -197,18 +196,25 @@ private fun CaptureView(onImage: (InputImage) -> Task<Text>, onPick: () -> Unit,
 }
 
 @Composable
-private fun QueryForm(state: CoverState.Query, onSearch: (String, String) -> Unit, onRetake: () -> Unit) {
-    var title by remember(state) { mutableStateOf(state.title) }
-    var author by remember(state) { mutableStateOf(state.author) }
+private fun QueryForm(state: CoverState.Query, onSearch: (String) -> Unit, onRetake: () -> Unit) {
+    var text by remember(state) { mutableStateOf(state.text) }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            if (state.noText) "No title could be read from the photo. Type it instead." else "Check what was read from the cover, then search.",
+            if (state.noText) "Nothing could be read from the photo. Type the title or author instead." else "Check the search, then search.",
             style = MaterialTheme.typography.bodyLarge,
         )
-        OutlinedTextField(title, { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("cover-title"))
-        OutlinedTextField(author, { author = it }, label = { Text("Author (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            text,
+            { text = it },
+            label = { Text("Search for (title and/or author)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("cover-search"),
+        )
+        if (state.evidence.isNotEmpty()) {
+            Text("Read from the cover: " + state.evidence.joinToString(" / "), style = MaterialTheme.typography.bodySmall)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onSearch(title, author) }, enabled = title.isNotBlank()) { Text("Search") }
+            Button(onClick = { onSearch(text) }, enabled = text.isNotBlank()) { Text("Search") }
             OutlinedButton(onClick = onRetake) { Text("Retake photo") }
         }
     }

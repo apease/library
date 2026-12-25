@@ -2,14 +2,31 @@ package org.home.library.lookup
 
 import java.text.Normalizer
 
-/** One OCR text line from a cover photo, with the pixel height of its bounding box. */
-data class OcrLine(val text: String, val height: Float)
+/** One OCR text line: its text, bounding-box height in pixels and confidence (0-100, or null). */
+data class OcrLine(val text: String, val height: Float, val confidence: Float? = null)
 
-data class CoverQuery(val title: String, val author: String?)
+/** [text] is shown to the user; [parts] feed the searches; [evidence] is all the cover text. */
+data class CoverQuery(val text: String, val parts: List<String>, val evidence: List<String>) {
+    /** Up to three Open Library `q` strings: the text, then each part. */
+    val searches: List<String>
+        get() = (listOf(text) + parts)
+            .map { CoverSearch.searchTerms(it).joinToString(" ") }
+            .filter { it.isNotEmpty() }
+            .distinct()
 
-/** Query building and ranking for cover search (docs/lookup.md section 6). */
+    fun edited(newText: String) = CoverQuery(newText, listOf(newText), evidence + newText)
+
+    companion object {
+        /** A query the user typed without any OCR. */
+        fun typed(text: String) = CoverQuery(text, listOf(text), listOf(text))
+    }
+}
+
+/** Cleaning OCR lines, building searches and ranking (docs/lookup.md section 6). */
 object CoverSearch {
-    private const val MIN_SCORE = 0.3
+    private const val MIN_CONFIDENCE = 60f
+    private const val MAX_SEARCH_TERMS = 6
+    private const val MIN_TITLE_COVERAGE = 0.5
     private const val MAX_RESULTS = 10
     private val noise = listOf(
         "bestsell", "new york times", "a novel", "edition", "foreword", "introduction by",
@@ -20,48 +37,89 @@ object CoverSearch {
         ).split(" ").toSet()
     private val tokenPattern = Regex("[\\p{L}\\p{N}]+")
     private val whitespace = Regex("\\s+")
-    private val byPrefix = Regex("^by\\s+", RegexOption.IGNORE_CASE)
 
-    /** Picks the title (largest text) and author (next largest) from cover OCR; null when nothing is usable. */
-    fun buildQuery(lines: List<OcrLine>): CoverQuery? {
-        val kept = lines.map { it.copy(text = whitespace.replace(it.text, " ").trim()) }.filter { line ->
-            line.text.count(Char::isLetterOrDigit) >= 3 && noise.none { line.text.lowercase().contains(it) }
+    private fun alnum(text: String) = text.count(Char::isLetterOrDigit)
+
+    private fun junkWord(word: String) = word.length == 1 || alnum(word) == 0
+
+    /** Drops unreliable and irrelevant lines and trims stray marks (6.1). */
+    fun cleanLines(lines: List<OcrLine>): List<OcrLine> {
+        val seen = mutableSetOf<String>()
+        return lines.mapNotNull { line ->
+            if (line.confidence != null && line.confidence < MIN_CONFIDENCE) return@mapNotNull null
+            val words = line.text.split(whitespace).filter(String::isNotEmpty).toMutableList()
+            if (noise.any { words.joinToString(" ").lowercase().contains(it) }) return@mapNotNull null
+            while (words.isNotEmpty() && junkWord(words.first())) words.removeAt(0)
+            while (words.isNotEmpty() && junkWord(words.last())) words.removeAt(words.lastIndex)
+            val text = words.joinToString(" ")
+            val letters = alnum(text)
+            if (letters < 3 || letters * 2 < text.count { it != ' ' }) return@mapNotNull null
+            if (!seen.add(text.lowercase())) return@mapNotNull null
+            line.copy(text = text)
         }
-        if (kept.isEmpty()) return null
-        val threshold = 0.75 * kept.maxOf { it.height }
-        val title = kept.filter { it.height >= threshold }.take(3).joinToString(" ") { it.text }
-        val author = kept.filter { it.height < threshold }.maxByOrNull { it.height }
-            ?.let { byPrefix.replace(it.text, "").ifEmpty { null } }
-        return CoverQuery(title, author)
     }
 
-    fun tokens(text: String): Set<String> {
+    /** The query for a cover photo's OCR lines, or null when nothing usable was read (6.2). */
+    fun buildQuery(lines: List<OcrLine>): CoverQuery? {
+        val kept = cleanLines(lines)
+        if (kept.isEmpty()) return null
+        val parts = kept.sortedByDescending { it.height }.take(2).map { it.text }
+        return CoverQuery(parts.joinToString(" "), parts, kept.map { it.text })
+    }
+
+    /** Folded, lower-case words without one-letter words and stop words, in order (6.4). */
+    fun tokens(text: String): List<String> {
         val folded = Normalizer.normalize(text, Normalizer.Form.NFKD)
             .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
             .lowercase()
-        return tokenPattern.findAll(folded).map { it.value }.filterNot { it in stopWords }.toSet()
+        return tokenPattern.findAll(folded).map { it.value }.filter { it.length > 1 && it !in stopWords }.toList()
     }
 
-    fun dice(a: Set<String>, b: Set<String>): Double =
-        if (a.isEmpty() && b.isEmpty()) 0.0 else 2.0 * a.intersect(b).size / (a.size + b.size)
+    fun searchTerms(text: String): List<String> = tokens(text).distinct().take(MAX_SEARCH_TERMS)
 
-    /** Best matches first; weak, duplicate and surplus candidates are dropped. */
+    /** True when [a] and [b] differ by at most one inserted, deleted or changed character. */
+    fun withinOneEdit(a: String, b: String): Boolean {
+        if (kotlin.math.abs(a.length - b.length) > 1) return false
+        val (short, long) = if (a.length <= b.length) a to b else b to a
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < short.length && j < long.length) {
+            if (short[i] != long[j]) {
+                if (++edits > 1) return false
+                if (short.length < long.length) {
+                    j++
+                    continue
+                }
+            }
+            i++
+            j++
+        }
+        return edits + (long.length - j) <= 1
+    }
+
+    private fun found(token: String, evidence: Set<String>) =
+        token in evidence || (token.length >= 5 && evidence.any { it.length >= 5 && withinOneEdit(token, it) })
+
+    private data class Scored(val score: Double, val misses: Int, val hits: Int, val candidate: Candidate)
+
+    /** Candidates whose title appears on the cover, best first (6.4). */
     fun rank(query: CoverQuery, candidates: List<Candidate>): List<Candidate> {
-        val queryTitle = tokens(query.title)
-        val queryAuthor = query.author?.takeIf { it.isNotEmpty() }?.let(::tokens)
+        val evidence = tokens(query.evidence.joinToString(" ")).toSet()
         val seen = mutableSetOf<Pair<String?, String?>>()
         return candidates
             .mapNotNull { c ->
-                val titleScore = dice(queryTitle, tokens(c.title + " " + (c.subtitle ?: "")))
-                val score = if (queryAuthor == null) {
-                    titleScore
-                } else {
-                    0.7 * titleScore + 0.3 * (c.authors.maxOfOrNull { dice(queryAuthor, tokens(it)) } ?: 0.0)
-                }
-                if (titleScore > 0 && score >= MIN_SCORE) score to c else null
+                val title = tokens(c.title).toSet()
+                if (title.isEmpty()) return@mapNotNull null
+                val hits = title.count { found(it, evidence) }
+                val coverage = hits.toDouble() / title.size
+                if (coverage < MIN_TITLE_COVERAGE) return@mapNotNull null
+                val author = c.authors.map { tokens(it).toSet() }.filter { it.isNotEmpty() }
+                    .maxOfOrNull { a -> a.count { found(it, evidence) }.toDouble() / a.size } ?: 0.0
+                Scored(0.7 * coverage + 0.3 * author, title.size - hits, hits, c)
             }
-            .sortedByDescending { it.first }
-            .map { it.second }
+            .sortedWith(compareByDescending<Scored> { it.score }.thenBy { it.misses }.thenByDescending { it.hits })
+            .map { it.candidate }
             .filter { c -> val key = c.isbn13 to c.workKey; key == (null to null) || seen.add(key) }
             .take(MAX_RESULTS)
     }

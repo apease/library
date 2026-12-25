@@ -21,8 +21,8 @@ sealed interface CoverState {
     data object Camera : CoverState
     data object Reading : CoverState
 
-    /** Editable search terms; [noText] when OCR found nothing usable. */
-    data class Query(val title: String, val author: String, val noText: Boolean = false) : CoverState
+    /** Editable search text; [noText] when OCR found nothing usable. [evidence] is everything read from the cover. */
+    data class Query(val text: String, val evidence: List<String> = emptyList(), val noText: Boolean = false) : CoverState
     data class Searching(val query: CoverQuery) : CoverState
     data class Results(val query: CoverQuery, val candidates: List<Candidate>) : CoverState
     data class LoadingEditions(val work: Candidate) : CoverState
@@ -38,23 +38,33 @@ class CoverViewModel(
     private val _state = MutableStateFlow<CoverState>(CoverState.Camera)
     val state: StateFlow<CoverState> = _state.asStateFlow()
     private var lastResults: CoverState.Results? = null
+    private var query: CoverQuery? = null
 
     fun onReading() {
         _state.value = CoverState.Reading
     }
 
     fun onOcr(lines: List<OcrLine>) {
-        val query = CoverSearch.buildQuery(lines)
-        _state.value = if (query == null) CoverState.Query("", "", noText = true) else CoverState.Query(query.title, query.author.orEmpty())
+        query = CoverSearch.buildQuery(lines)
+        _state.value = query?.let { CoverState.Query(it.text, it.evidence) } ?: CoverState.Query("", noText = true)
     }
 
     fun onOcrFailed() {
-        _state.value = CoverState.Query("", "", noText = true)
+        query = null
+        _state.value = CoverState.Query("", noText = true)
     }
 
-    fun search(title: String, author: String) {
-        val query = CoverQuery(title.trim(), author.trim().ifEmpty { null })
-        if (query.title.isEmpty()) return
+    /** Searches with the cover evidence; an edited [text] is added to the evidence. */
+    fun search(text: String) {
+        val trimmed = text.trim().replace(Regex("\\s+"), " ")
+        if (trimmed.isEmpty()) return
+        val current = query
+        val query = when {
+            current == null -> CoverQuery.typed(trimmed)
+            current.text == trimmed -> current
+            else -> current.edited(trimmed)
+        }
+        this.query = query
         _state.value = CoverState.Searching(query)
         viewModelScope.launch {
             _state.value = try {
@@ -81,7 +91,7 @@ class CoverViewModel(
                     CoverState.Editions(candidate, editions)
                 }
             } catch (e: ProviderException) {
-                CoverState.Failed(e.message ?: "Could not list editions", lastResults?.query ?: CoverQuery(candidate.title, null))
+                CoverState.Failed(e.message ?: "Could not list editions", lastResults?.query ?: CoverQuery.typed(candidate.title))
             }
         }
     }
@@ -92,8 +102,7 @@ class CoverViewModel(
             val defaults = settings.settings.first()
             _state.value = CoverState.Found(
                 BookDraft(
-                    title = query.title,
-                    authors = listOfNotNull(query.author),
+                    title = query.text,
                     location = defaults.defaultLocation,
                     locationDetail = defaults.defaultLocationDetail,
                     source = BookSource.MANUAL,
@@ -102,12 +111,15 @@ class CoverViewModel(
         }
     }
 
+    /** "Not listed": start from the work's title and authors without an edition. */
+    fun useWork(work: Candidate) = finish(work)
+
     fun back(): Boolean {
         val s = _state.value
         _state.value = when (s) {
             is CoverState.Editions, is CoverState.LoadingEditions -> lastResults ?: return false
-            is CoverState.Results -> CoverState.Query(s.query.title, s.query.author.orEmpty())
-            is CoverState.Failed -> CoverState.Query(s.query.title, s.query.author.orEmpty())
+            is CoverState.Results -> CoverState.Query(s.query.text, s.query.evidence)
+            is CoverState.Failed -> CoverState.Query(s.query.text, s.query.evidence)
             is CoverState.Query -> CoverState.Camera
             else -> return false
         }

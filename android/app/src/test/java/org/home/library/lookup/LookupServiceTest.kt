@@ -76,18 +76,30 @@ class LookupServiceTest {
     }
 
     @Test
-    fun coverSearchSendsTitleAndAuthorAndRanks() = runTest {
+    fun coverSearchSendsEachSearchAndRanks() = runTest {
         val net = FakeNet(mapOf(olSearch to load("openlibrary/search-introduction-to-algorithms-cormen.json")))
-        val results = LookupService(net).searchCover(CoverQuery("INTRODUCTION TO ALGORITHMS", "THOMAS H. CORMEN"))
-        assertTrue(net.requests[0].contains("title=INTRODUCTION+TO+ALGORITHMS&author=THOMAS+H.+CORMEN"))
+        val query = CoverSearch.buildQuery(listOf(OcrLine("THOMAS H. CORMEN", 95f), OcrLine("ALGORITHMS", 90f), OcrLine("INTRODUCTION TO", 40f)))!!
+        val results = LookupService(net).searchCover(query)
+        val sent = net.requests.map { it.substringAfter("q=").substringBefore("&") }
+        assertEquals(listOf("thomas+cormen+algorithms", "thomas+cormen", "algorithms"), sent)
         assertEquals("OL4781294W", results.first().workKey)
-        assertTrue(results.all { it.workKey != null })
+        assertEquals(results.size, results.map { it.workKey }.toSet().size)
+    }
+
+    @Test
+    fun coverSearchSurvivesSomeFailedRequests() = runTest {
+        val good = load("openlibrary/search-introduction-to-algorithms-cormen.json")
+        val flaky = JsonFetcher { url -> if ("q=thomas+cormen&" in url) throw ProviderException("timeout") else good }
+        val query = CoverSearch.buildQuery(listOf(OcrLine("THOMAS H. CORMEN", 95f), OcrLine("ALGORITHMS", 90f)))!!
+        assertTrue(LookupService(flaky).searchCover(query).isNotEmpty())
+        val down = runCatching { LookupService(FakeNet(mapOf(olSearch to ProviderException("down")))).searchCover(query) }
+        assertTrue(down.exceptionOrNull() is ProviderException)
     }
 
     @Test
     fun editionsOfWorkBecomeDrafts() = runTest {
         val search = FakeNet(mapOf(olSearch to load("openlibrary/search-introduction-to-algorithms-cormen.json")))
-        val work = LookupService(search).searchCover(CoverQuery("Introduction to Algorithms", "Cormen")).first()
+        val work = LookupService(search).searchCover(CoverQuery.typed("Introduction to Algorithms Cormen")).first()
         val net = FakeNet(mapOf("https://openlibrary.org/works/OL4781294W/editions.json" to load("openlibrary/editions-OL4781294W.json")))
         val editions = LookupService(net).editions(work)
         assertEquals(8, editions.size)
@@ -120,6 +132,6 @@ class LookupServiceTest {
         assumeTrue("set LIBRARY_LIVE_TESTS=1 to hit the real APIs", System.getenv("LIBRARY_LIVE_TESTS") == "1")
         val service = LookupService(OkHttpFetcher())
         assertTrue(service.byIsbn("9780262033848")!!.title.contains("Algorithms"))
-        assertTrue(service.searchCover(CoverQuery("Crime and Punishment", "Dostoevsky")).isNotEmpty())
+        assertTrue(service.searchCover(CoverQuery.typed("Crime and Punishment Dostoevsky")).isNotEmpty())
     }
 }

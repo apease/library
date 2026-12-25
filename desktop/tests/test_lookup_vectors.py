@@ -54,9 +54,19 @@ def test_merge(case):
 
 @pytest.mark.parametrize("case", load_vectors("cover-query")["cases"], ids=lambda c: c["name"])
 def test_cover_query(case):
-    query = build_query([OcrLine(line["text"], line["height"]) for line in case["lines"]])
+    query = build_query([OcrLine(line["text"], line["height"], line["confidence"]) for line in case["lines"]])
+    if query is not None and "edited" in case:
+        query = query.edited(case["edited"])
     expected = case["expected"]
-    assert query == (CoverQuery(expected["title"], expected["author"]) if expected else None)
+    if expected is None:
+        assert query is None
+    else:
+        assert (query.text, list(query.parts), list(query.evidence), query.searches) == (
+            expected["text"],
+            expected["parts"],
+            expected["evidence"],
+            expected["searches"],
+        )
 
 
 @pytest.mark.parametrize("case", load_vectors("ranking")["cases"], ids=lambda c: c["name"])
@@ -67,7 +77,7 @@ def test_ranking(case):
         c = candidate(d)
         by_object[id(c)] = d["id"]
         candidates.append(c)
-    query = CoverQuery(case["query"]["title"], case["query"]["author"])
+    query = CoverQuery("", (), tuple(case["evidence"]))
     assert [by_object[id(c)] for c in rank(query, candidates)] == case["expected"]
 
 

@@ -61,16 +61,23 @@ class LookupService(private val fetcher: JsonFetcher, private val googleBooksKey
         return merge(primary, secondary)
     }
 
-    /** Ranked candidates for a cover query. Throws only if every provider failed. */
+    /** Ranked candidates for a cover query (docs/lookup.md 6.3). Throws only if every request failed. */
     suspend fun searchCover(query: CoverQuery): List<Candidate> {
         val errors = mutableListOf<ProviderException>()
+        var attempts = 0
         val found = mutableListOf<Candidate>()
-        attempt(errors) { OpenLibrary.parseSearch(fetcher.fetch(OpenLibrary.searchUrl(query.title, query.author))) }?.let(found::addAll)
-        googleBooksKey?.takeIf { it.isNotBlank() }?.let { key ->
-            attempt(errors) { GoogleBooks.parseVolumes(fetcher.fetch(GoogleBooks.searchUrl(query.title, query.author, key))) }
+        val searches = query.searches
+        for (search in searches) {
+            attempts++
+            attempt(errors) { OpenLibrary.parseSearch(fetcher.fetch(OpenLibrary.searchUrl(search))) }?.let(found::addAll)
+        }
+        val key = googleBooksKey?.takeIf { it.isNotBlank() }
+        if (key != null && searches.isNotEmpty()) {
+            attempts++
+            attempt(errors) { GoogleBooks.parseVolumes(fetcher.fetch(GoogleBooks.searchUrl(searches.first(), key))) }
                 ?.let(found::addAll)
         }
-        if (found.isEmpty() && errors.size == providerCount) throw errors.first()
+        if (attempts > 0 && errors.size == attempts) throw errors.first()
         return CoverSearch.rank(query, found)
     }
 

@@ -1,19 +1,162 @@
 {
- "description": "Ranking cover-search candidates (docs/lookup.md 6.3). Candidates carry an extra `id` used only to name the expected order.",
+ "description": "Ranking cover-search candidates against the cover evidence (docs/lookup.md 6.4). Candidates carry an extra `id` used only to name the expected order.",
  "cases": [
   {
-   "name": "author breaks title ties; diacritic-free non-Latin author scores 0",
-   "query": {
-    "title": "Crime and Punishment",
-    "author": "Fyodor Dostoevsky"
-   },
+   "name": "real-cover shape: authors tallest, junk works and duplicates",
+   "evidence": [
+    "THOMAS H. CORMEN",
+    "CHARLES E. LEISERSON",
+    "RONALD L, RIVEST",
+    "INTRODUCTION TO",
+    "ALGORITHMS"
+   ],
    "candidates": [
     {
      "id": "c1",
-     "title": "Crime and punishment",
+     "title": "Introduction to Algorithms",
      "subtitle": null,
      "authors": [
-      "\u0424\u0451\u0434\u043e\u0440 \u0414\u043e\u0441\u0442\u043e\u0435\u0432\u0441\u043a\u0438\u0439"
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL4781294W"
+    },
+    {
+     "id": "c2",
+     "title": "Algoritmalara Giri\u015f",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL26226531W"
+    },
+    {
+     "id": "c3",
+     "title": "Introduction to Algorithms third Edition by Cormen, Thomas H.; Leiserson, Charles E.; Rivest, Ronald L.; published by The MIT Press Hardcover",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL43831378W"
+    },
+    {
+     "id": "c4",
+     "title": "Algorithms Unlocked",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL17052839W"
+    },
+    {
+     "id": "c5",
+     "title": "Algorithms Illuminated",
+     "subtitle": null,
+     "authors": [
+      "Tim Roughgarden"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL20001W"
+    },
+    {
+     "id": "c6",
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL4781294W"
+    },
+    {
+     "id": "c7",
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": "9780262033848",
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "c1",
+    "c7",
+    "c3",
+    "c4",
+    "c5"
+   ]
+  },
+  {
+   "name": "one-letter OCR slip in a long word still matches",
+   "evidence": [
+    "FYODOR OOSTOYEVSKY",
+    "CRIME AND PUNISHMENT"
+   ],
+   "candidates": [
+    {
+     "id": "p1",
+     "title": "Crime and Punishment",
+     "subtitle": null,
+     "authors": [
+      "Fyodor Dostoyevsky"
      ],
      "publisher": "",
      "published_year": null,
@@ -25,7 +168,7 @@
      "work_key": null
     },
     {
-     "id": "c2",
+     "id": "p2",
      "title": "Crime and Punishment",
      "subtitle": null,
      "authors": [
@@ -41,8 +184,71 @@
      "work_key": null
     },
     {
-     "id": "c3",
-     "title": "Punishment Park",
+     "id": "p3",
+     "title": "Punishment",
+     "subtitle": null,
+     "authors": [
+      "Unknown"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "p4",
+     "title": "Crimes",
+     "subtitle": null,
+     "authors": [
+      "X Y"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "p1",
+    "p2",
+    "p3",
+    "p4"
+   ]
+  },
+  {
+   "name": "short words must match exactly",
+   "evidence": [
+    "DUNE",
+    "FRANK HERBERT"
+   ],
+   "candidates": [
+    {
+     "id": "d1",
+     "title": "Dune",
+     "subtitle": null,
+     "authors": [
+      "Frank Herbert"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "d2",
+     "title": "Dunes",
      "subtitle": null,
      "authors": [
       "Someone"
@@ -57,27 +263,11 @@
      "work_key": null
     },
     {
-     "id": "c4",
-     "title": "Gardening",
+     "id": "d3",
+     "title": "Done",
      "subtitle": null,
      "authors": [
-      "Fyodor Dostoevsky"
-     ],
-     "publisher": "",
-     "published_year": null,
-     "isbn13": null,
-     "isbn10": null,
-     "page_count": null,
-     "cover_url": null,
-     "source": "openlibrary",
-     "work_key": null
-    },
-    {
-     "id": "c5",
-     "title": "Crime and Punishment",
-     "subtitle": "A Novel in Six Parts",
-     "authors": [
-      "F. Dostoevsky"
+      "Frank Herbert"
      ],
      "publisher": "",
      "published_year": null,
@@ -90,22 +280,113 @@
     }
    ],
    "expected": [
-    "c2",
-    "c1",
-    "c5",
-    "c3"
+    "d1"
    ]
   },
   {
-   "name": "no author; stable on ties",
-   "query": {
-    "title": "Dune",
-    "author": null
-   },
+   "name": "best title coverage beats study guides",
+   "evidence": [
+    "HURSTON",
+    "Their Eyes Were"
+   ],
    "candidates": [
     {
-     "id": "d1",
-     "title": "Dune Messiah",
+     "id": "h1",
+     "title": "CliffsNotes Hurston's Their eyes were watching God",
+     "subtitle": null,
+     "authors": [
+      "Megan E. Ash"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "h2",
+     "title": "Their Eyes Were Watching God",
+     "subtitle": null,
+     "authors": [
+      "Zora Neale Hurston"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "h3",
+     "title": "Zora Neale Hurston's Their Eyes Were Watching God",
+     "subtitle": null,
+     "authors": [
+      "Cheryl A. Wall"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "h4",
+     "title": "Watching God",
+     "subtitle": null,
+     "authors": [
+      "Someone"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "h2",
+    "h1",
+    "h3"
+   ]
+  },
+  {
+   "name": "coverage threshold and empty titles",
+   "evidence": [
+    "Of Mice and Men",
+    "John Steinbeck"
+   ],
+   "candidates": [
+    {
+     "id": "m1",
+     "title": "Of Mice and Men",
+     "subtitle": null,
+     "authors": [
+      "John Steinbeck"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "m2",
+     "title": "The",
      "subtitle": null,
      "authors": [],
      "publisher": "",
@@ -118,8 +399,8 @@
      "work_key": null
     },
     {
-     "id": "d2",
-     "title": "Messiah",
+     "id": "m3",
+     "title": "Mice",
      "subtitle": null,
      "authors": [],
      "publisher": "",
@@ -132,10 +413,12 @@
      "work_key": null
     },
     {
-     "id": "d3",
-     "title": "Children of Dune",
+     "id": "m4",
+     "title": "Men Without Women",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Ernest Hemingway"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -146,8 +429,8 @@
      "work_key": null
     },
     {
-     "id": "d4",
-     "title": "DUNE",
+     "id": "m5",
+     "title": "Mice and Men and Machines",
      "subtitle": null,
      "authors": [],
      "publisher": "",
@@ -161,17 +444,16 @@
     }
    ],
    "expected": [
-    "d4",
-    "d1",
-    "d3"
+    "m1",
+    "m3",
+    "m5"
    ]
   },
   {
    "name": "duplicates by isbn13 or work_key dropped, unidentified kept",
-   "query": {
-    "title": "Emma",
-    "author": null
-   },
+   "evidence": [
+    "EMMA"
+   ],
    "candidates": [
     {
      "id": "e1",
@@ -266,103 +548,19 @@
    ]
   },
   {
-   "name": "diacritics and stop words ignored",
-   "query": {
-    "title": "Les Mis\u00e9rables",
-    "author": null
-   },
-   "candidates": [
-    {
-     "id": "m1",
-     "title": "LES MISERABLES",
-     "subtitle": null,
-     "authors": [],
-     "publisher": "",
-     "published_year": null,
-     "isbn13": null,
-     "isbn10": null,
-     "page_count": null,
-     "cover_url": null,
-     "source": "openlibrary",
-     "work_key": null
-    },
-    {
-     "id": "m2",
-     "title": "Miserables, Les",
-     "subtitle": null,
-     "authors": [],
-     "publisher": "",
-     "published_year": null,
-     "isbn13": null,
-     "isbn10": null,
-     "page_count": null,
-     "cover_url": null,
-     "source": "openlibrary",
-     "work_key": null
-    }
-   ],
-   "expected": [
-    "m1",
-    "m2"
-   ]
-  },
-  {
-   "name": "ligature folded by NFKD",
-   "query": {
-    "title": "Introduction to Algorithms",
-    "author": "Clifford Stein"
-   },
-   "candidates": [
-    {
-     "id": "l1",
-     "title": "Introduction to Algorithms",
-     "subtitle": null,
-     "authors": [
-      "Cli\ufb00ord Stein"
-     ],
-     "publisher": "",
-     "published_year": null,
-     "isbn13": null,
-     "isbn10": null,
-     "page_count": null,
-     "cover_url": null,
-     "source": "openlibrary",
-     "work_key": null
-    },
-    {
-     "id": "l2",
-     "title": "Introduction to Algorithms",
-     "subtitle": null,
-     "authors": [
-      "Clifford Stone"
-     ],
-     "publisher": "",
-     "published_year": null,
-     "isbn13": null,
-     "isbn10": null,
-     "page_count": null,
-     "cover_url": null,
-     "source": "openlibrary",
-     "work_key": null
-    }
-   ],
-   "expected": [
-    "l1",
-    "l2"
-   ]
-  },
-  {
    "name": "first ten kept",
-   "query": {
-    "title": "Emma",
-    "author": null
-   },
+   "evidence": [
+    "EMMA",
+    "JANE AUSTEN"
+   ],
    "candidates": [
     {
      "id": "n00",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -376,7 +574,9 @@
      "id": "n01",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -390,7 +590,9 @@
      "id": "n02",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -404,7 +606,9 @@
      "id": "n03",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -418,7 +622,9 @@
      "id": "n04",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -432,7 +638,9 @@
      "id": "n05",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -446,7 +654,9 @@
      "id": "n06",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -460,7 +670,9 @@
      "id": "n07",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -474,7 +686,9 @@
      "id": "n08",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -488,7 +702,9 @@
      "id": "n09",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -502,7 +718,9 @@
      "id": "n10",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -516,7 +734,9 @@
      "id": "n11",
      "title": "Emma",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Jane Austen"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -541,17 +761,19 @@
    ]
   },
   {
-   "name": "threshold: exactly 0.3 kept, below dropped",
-   "query": {
-    "title": "w1 w2 w3 w4 w5 w6 w7 w8 w9 w10",
-    "author": null
-   },
+   "name": "diacritics folded, ligature expanded",
+   "evidence": [
+    "LES MISERABLES",
+    "Cli\ufb00ord Stein"
+   ],
    "candidates": [
     {
-     "id": "t1",
-     "title": "w1 w2 w3 x4 x5 x6 x7 x8 x9 x10",
+     "id": "l1",
+     "title": "Les Mis\u00e9rables",
      "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Victor Hugo"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -562,24 +784,12 @@
      "work_key": null
     },
     {
-     "id": "t2",
-     "title": "w1 w2 x3 x4 x5 x6 x7 x8 x9 x10",
+     "id": "l2",
+     "title": "Introduction",
      "subtitle": null,
-     "authors": [],
-     "publisher": "",
-     "published_year": null,
-     "isbn13": null,
-     "isbn10": null,
-     "page_count": null,
-     "cover_url": null,
-     "source": "openlibrary",
-     "work_key": null
-    },
-    {
-     "id": "t3",
-     "title": "omega",
-     "subtitle": null,
-     "authors": [],
+     "authors": [
+      "Clifford Stein"
+     ],
      "publisher": "",
      "published_year": null,
      "isbn13": null,
@@ -591,22 +801,23 @@
     }
    ],
    "expected": [
-    "t1"
+    "l1"
    ]
   },
   {
-   "name": "author match alone is not enough",
-   "query": {
-    "title": "Emma",
-    "author": "Jane Austen"
-   },
+   "name": "equal scores (0.65): fewer unmatched title words first; identical sets keep search order",
+   "evidence": [
+    "THOMAS H. CORMEN",
+    "RONALD L. RIVEST",
+    "ALGORITHMS"
+   ],
    "candidates": [
     {
-     "id": "a1",
-     "title": "Persuasion",
+     "id": "t1",
+     "title": "Introduction to Algorithms Third Edition Cormen Thomas",
      "subtitle": null,
      "authors": [
-      "Jane Austen"
+      "Thomas H. Cormen"
      ],
      "publisher": "",
      "published_year": null,
@@ -615,14 +826,14 @@
      "page_count": null,
      "cover_url": null,
      "source": "openlibrary",
-     "work_key": null
+     "work_key": "W1"
     },
     {
-     "id": "a2",
-     "title": "Emma",
+     "id": "t2",
+     "title": "Introduction to Algorithms",
      "subtitle": null,
      "authors": [
-      "Someone Else"
+      "Thomas H. Cormen"
      ],
      "publisher": "",
      "published_year": null,
@@ -631,11 +842,46 @@
      "page_count": null,
      "cover_url": null,
      "source": "openlibrary",
-     "work_key": null
+     "work_key": "W2"
+    },
+    {
+     "id": "t3",
+     "title": "Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W3"
+    },
+    {
+     "id": "t4",
+     "title": "Algorithms Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W4"
     }
    ],
    "expected": [
-    "a2"
+    "t3",
+    "t4",
+    "t2",
+    "t1"
    ]
   }
  ]

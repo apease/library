@@ -111,10 +111,10 @@ class ViewModelsTest {
         d.net.routes[OL_SEARCH] = fixture("openlibrary/search-introduction-to-algorithms-cormen.json")
         d.net.routes[OL_EDITIONS] = fixture("openlibrary/editions-OL4781294W.json")
         val vm = CoverViewModel(d.settings, d.lookup)
-        vm.onOcr(listOf(OcrLine("THOMAS H. CORMEN", 40f), OcrLine("INTRODUCTION TO", 90f), OcrLine("ALGORITHMS", 95f)))
+        vm.onOcr(listOf(OcrLine("THOMAS H. CORMEN", 95f), OcrLine("INTRODUCTION TO", 40f), OcrLine("ALGORITHMS", 90f)))
         val query = vm.state.value as CoverState.Query
-        assertEquals(CoverState.Query("INTRODUCTION TO ALGORITHMS", "THOMAS H. CORMEN"), query)
-        vm.search(query.title, query.author)
+        assertEquals(CoverState.Query("THOMAS H. CORMEN ALGORITHMS", listOf("THOMAS H. CORMEN", "INTRODUCTION TO", "ALGORITHMS")), query)
+        vm.search(query.text)
         val results = vm.state.first { it is CoverState.Results } as CoverState.Results
         vm.choose(results.candidates.first())
         val editions = vm.state.first { it is CoverState.Editions } as CoverState.Editions
@@ -125,11 +125,27 @@ class ViewModelsTest {
     }
 
     @Test
+    fun editedCoverSearchKeepsOcrEvidenceAndWorkCanBeUsedDirectly() = runTest(main.dispatcher) {
+        val d = TestDeps(this, tmp.root)
+        d.net.routes[OL_SEARCH] = fixture("openlibrary/search-introduction-to-algorithms-cormen.json")
+        val vm = CoverViewModel(d.settings, d.lookup)
+        vm.onOcr(listOf(OcrLine("WKAZZ rE", 99f), OcrLine("THOMAS H. CORMEN", 40f)))
+        vm.search("introduction algorithms")
+        val results = vm.state.first { it is CoverState.Results } as CoverState.Results
+        assertEquals(1, d.net.requests.size)
+        assertEquals(listOf("WKAZZ rE", "THOMAS H. CORMEN", "introduction algorithms"), results.query.evidence)
+        vm.useWork(results.candidates.first())
+        val draft = (vm.state.first { it is CoverState.Found } as CoverState.Found).draft
+        assertEquals("Introduction to Algorithms", draft.title)
+        assertNull(draft.isbn13)
+    }
+
+    @Test
     fun coverBackNavigatesThroughSteps() = runTest(main.dispatcher) {
         val d = TestDeps(this, tmp.root)
         val vm = CoverViewModel(d.settings, d.lookup)
         vm.onOcr(emptyList())
-        assertEquals(CoverState.Query("", "", noText = true), vm.state.value)
+        assertEquals(CoverState.Query("", noText = true), vm.state.value)
         assertTrue(vm.back())
         assertEquals(CoverState.Camera, vm.state.value)
         assertTrue(!vm.back())

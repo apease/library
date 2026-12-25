@@ -1,6 +1,6 @@
 # Home Library Filing System - Software Development Plan
 
-Version 0.6 - 2026-12-25 - Status: approved; M0-M5 complete
+Version 0.7 - 2026-12-25 - Status: approved; M0-M5 complete; cover search reworked after a real-cover test
 
 ## 1. Purpose and scope
 
@@ -99,13 +99,12 @@ same JSON test vectors from `spec/test-vectors/`.
      Books `volumes?q=isbn:{isbn}` only when the user has set an API key (the
      keyless quota is zero). A complete Open Library hit wins; otherwise
      fields missing from one source are filled from the other.
-2. **Cover path (probabilistic).** OCR the cover, keep the largest text
-   lines as the title candidate and remaining lines as author candidates,
-   query Open Library search (and Google Books with a key), rank results by
-   title/author similarity, and show the top candidates with thumbnails.
-   Open Library results are works, so choosing one lists its editions;
-   the user's choice of edition fixes the exact book. Full rules:
-   [lookup.md](lookup.md).
+2. **Cover path (probabilistic).** OCR the cover, clean the lines, search
+   Open Library (and Google Books with a key) with the most prominent
+   lines, and rank results by how much of each book's title and authors
+   appears anywhere on the cover. Open Library results are works, so
+   choosing one lists its editions; the user's choice of edition fixes the
+   exact book. Full rules: [lookup.md](lookup.md).
 3. **Manual path.** Type an ISBN, or fill in the fields by hand.
 
 Duplicate detection: adding a book whose ISBN already exists asks whether
@@ -286,7 +285,7 @@ Current machine status (checked 2026-12-25):
 | Risk | Impact | Mitigation |
 |------|--------|------------|
 | UPC on mass-market paperbacks does not map to an ISBN in public APIs | Book not found | Prompt to scan the inside ISBN or type it; fall back to cover search |
-| Cover OCR is unreliable (stylised fonts) | Wrong or no match | Always show candidates for confirmation; allow editing search text; manual entry |
+| Cover OCR is unreliable (stylised fonts, artwork read as text, authors larger than titles) | Wrong or no match | Search with several prominent lines and rank by how much of each title and author appears on the cover, tolerating one-letter slips (lookup.md 6, revised 2026-12-25 after the first rule failed on real covers); always confirm; editable search; manual entry |
 | Open Library / Google Books rate limits or outages | Lookups fail | Two providers; queue and retry offline scans; optional API key. Observed 2026-12-25: keyless Google Books returned HTTP 429, so Open Library is primary and a key may be needed for Google Books |
 | Phone and desktop clocks differ | Wrong conflict winner | Server-side future-time bound; tie-break on device id; conflict count reported to the user |
 | LAN sync exposed to other devices on the network | Data disclosure | Bearer token from QR pairing; bind to LAN interface; TLS in v1.1 |

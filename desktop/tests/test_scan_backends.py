@@ -96,10 +96,20 @@ def test_cover_ocr_feeds_the_query():
     d.text((60, 560), "PUNISHMENT", font=_font(110), fill="white")
     d.text((60, 900), "FYODOR DOSTOEVSKY", font=_font(56), fill=(240, 220, 160))
     d.text((60, 1000), "Translated by David McDuff", font=_font(30), fill=(220, 220, 220))
-    query = build_query(ocr.read_cover(img))
+    lines = ocr.read_cover(img)
+    assert all(line.confidence is not None for line in lines)
+    query = build_query(lines)
     assert query is not None
-    assert query.title.upper() == "CRIME AND PUNISHMENT"
-    assert query.author.upper() == "FYODOR DOSTOEVSKY"
+    assert set(query.searches[0].split()) == {"crime", "punishment"}
+    assert "FYODOR DOSTOEVSKY" in [e.upper() for e in query.evidence]
+    assert "PENGUIN CLASSICS" in [e.upper() for e in query.evidence]
+    assert not any("translated" in e.lower() for e in query.evidence)
+
+
+def test_prepare_scales_into_range():
+    assert max(ocr.prepare(Image.new("RGB", (140, 215))).size) == 1600
+    assert max(ocr.prepare(Image.new("RGB", (4000, 3000))).size) == 3000
+    assert ocr.prepare(Image.new("RGB", (1200, 2000))).size == (1200, 2000)
 
 
 def test_missing_language_data_is_reported(monkeypatch, tmp_path):

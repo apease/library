@@ -11,15 +11,9 @@ object OpenLibrary {
 
     fun isbnUrl(isbn13: String) = "$BASE/api/books?bibkeys=ISBN:$isbn13&format=json&jscmd=data"
 
-    fun searchUrl(title: String, author: String?): String {
-        val params = buildList {
-            add("title" to title)
-            if (!author.isNullOrBlank()) add("author" to author)
-            add("limit" to "10")
-            add("fields" to "key,title,subtitle,author_name,first_publish_year,cover_i")
-        }
-        return "$BASE/search.json?" + formEncode(params)
-    }
+    fun searchUrl(search: String): String = "$BASE/search.json?" + formEncode(
+        listOf("q" to search, "limit" to "10", "fields" to "key,title,subtitle,author_name,first_publish_year,cover_i"),
+    )
 
     fun editionsUrl(workKey: String) = "$BASE/works/$workKey/editions.json?limit=50"
 

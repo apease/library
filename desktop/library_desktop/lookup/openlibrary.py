@@ -1,5 +1,6 @@
 """Open Library response parsing (docs/lookup.md section 4)."""
 
+import urllib.parse
 from typing import Any
 
 from ..data.book import BookSource
@@ -14,13 +15,9 @@ def isbn_url(isbn13: str) -> str:
     return f"{BASE}/api/books?bibkeys=ISBN:{isbn13}&format=json&jscmd=data"
 
 
-def search_params(title: str, author: str | None) -> dict[str, str]:
-    params = {"title": title}
-    if author:
-        params["author"] = author
-    params["limit"] = "10"
-    params["fields"] = "key,title,subtitle,author_name,first_publish_year,cover_i"
-    return params
+def search_url(search: str) -> str:
+    params = {"q": search, "limit": "10", "fields": "key,title,subtitle,author_name,first_publish_year,cover_i"}
+    return f"{BASE}/search.json?" + urllib.parse.urlencode(params)
 
 
 def editions_url(work_key: str) -> str:

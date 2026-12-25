@@ -16,8 +16,9 @@ class Capture:
 
 @dataclass(frozen=True)
 class Query:
-    title: str
-    author: str
+    """Editable search text; ``no_text`` when OCR found nothing usable."""
+
+    text: str
     no_text: bool = False
 
 
@@ -53,16 +54,30 @@ class CoverFlow:
         self._lookup = lookup
         self.state: CoverState = Capture()
         self._last_results: Results | None = None
+        self._query: CoverQuery | None = None
+
+    @property
+    def evidence(self) -> tuple[str, ...]:
+        """Every usable line read from the cover so far."""
+        return self._query.evidence if self._query else ()
 
     def on_ocr(self, lines: list[OcrLine]) -> CoverState:
-        query = build_query(lines)
-        self.state = Query(query.title, query.author or "") if query else Query("", "", no_text=True)
+        self._query = build_query(lines)
+        self.state = Query(self._query.text) if self._query else Query("", no_text=True)
         return self.state
 
-    def search(self, title: str, author: str) -> CoverState:
-        query = CoverQuery(title.strip(), author.strip() or None)
-        if not query.title:
+    def search(self, text: str) -> CoverState:
+        """Searches with the cover evidence; an edited ``text`` is added to the evidence."""
+        text = " ".join(text.split())
+        if not text:
             return self.state
+        if self._query is None:
+            query = CoverQuery.typed(text)
+        elif text == self._query.text:
+            query = self._query
+        else:
+            query = self._query.edited(text)
+        self._query = query
         try:
             self.state = self._last_results = Results(query, tuple(self._lookup.search_cover(query)))
         except ProviderError as err:
@@ -77,7 +92,7 @@ class CoverFlow:
         try:
             editions = self._lookup.editions(candidate)
         except ProviderError as err:
-            query = self._last_results.query if self._last_results else CoverQuery(candidate.title, None)
+            query = self._last_results.query if self._last_results else CoverQuery.typed(candidate.title)
             self.state = Failed(str(err) or "Could not list editions", query)
             return self.state
         self.state = Editions(candidate, tuple(editions)) if editions else Found(self._draft(candidate))
@@ -86,12 +101,17 @@ class CoverFlow:
     def enter_manually(self, query: CoverQuery) -> BookDraft:
         defaults = self._settings.load()
         draft = BookDraft(
-            title=query.title,
-            authors=(query.author,) if query.author else (),
+            title=query.text,
             location=defaults.default_location,
             location_detail=defaults.default_location_detail,
             source=BookSource.MANUAL,
         )
+        self.state = Found(draft)
+        return draft
+
+    def use_work(self, work: Candidate) -> BookDraft:
+        """ "Not listed": start from the work's title and authors without an edition."""
+        draft = self._draft(work)
         self.state = Found(draft)
         return draft
 
@@ -100,7 +120,7 @@ class CoverFlow:
         if isinstance(s, Editions) and self._last_results:
             self.state = self._last_results
         elif isinstance(s, (Results, Failed)):
-            self.state = Query(s.query.title, s.query.author or "")
+            self.state = Query(s.query.text)
         elif isinstance(s, Query):
             self.state = Capture()
         else:

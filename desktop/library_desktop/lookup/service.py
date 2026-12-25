@@ -59,14 +59,22 @@ class LookupService:
         return merge(primary, secondary)
 
     def search_cover(self, query: CoverQuery) -> list[Candidate]:
-        """Ranked candidates for a cover query. Raises ``ProviderError`` when every provider failed."""
+        """Ranked candidates for a cover query. Raises ``ProviderError`` only when every request failed."""
         errors: list[ProviderError] = []
-        url = _url(f"{openlibrary.BASE}/search.json", openlibrary.search_params(query.title, query.author))
-        found = self._try(lambda: openlibrary.parse_search(self._fetch(url)), errors) or []
-        if self._key:
-            gurl = _url(googlebooks.VOLUMES, googlebooks.search_params(query.title, query.author, self._key))
-            found += self._try(lambda: googlebooks.parse_volumes(self._fetch(gurl)), errors) or []
-        if not found and len(errors) == self._provider_count:
+        attempts = 0
+        found: list[Candidate] = []
+        searches = query.searches
+        for search in searches:
+            attempts += 1
+            found += (
+                self._try(lambda s=search: openlibrary.parse_search(self._fetch(openlibrary.search_url(s))), errors)
+                or []
+            )
+        if self._key and searches:
+            attempts += 1
+            url = _url(googlebooks.VOLUMES, googlebooks.search_params(searches[0], self._key))
+            found += self._try(lambda: googlebooks.parse_volumes(self._fetch(url)), errors) or []
+        if attempts and len(errors) == attempts:
             raise errors[0]
         return rank(query, found)
 

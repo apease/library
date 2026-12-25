@@ -10,11 +10,13 @@ import ctypes.util
 import os
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from ..lookup.cover import OcrLine
 
 _RIL_TEXTLINE = 2
+_MIN_LONG_SIDE = 1600
+_MAX_LONG_SIDE = 3000
 _TESSDATA_DIRS = (
     "/usr/share/tesseract-ocr/5/tessdata",
     "/usr/share/tesseract-ocr/4.00/tessdata",
@@ -56,6 +58,8 @@ class Tesseract:
         lib.TessResultIteratorGetUTF8Text.restype = p
         lib.TessPageIteratorBoundingBox.argtypes = [p, ctypes.c_int] + [ctypes.POINTER(ctypes.c_int)] * 4
         lib.TessPageIteratorNext.argtypes = [p, ctypes.c_int]
+        lib.TessResultIteratorConfidence.argtypes = [p, ctypes.c_int]
+        lib.TessResultIteratorConfidence.restype = ctypes.c_float
         lib.TessResultIteratorDelete.argtypes = [p]
         lib.TessDeleteText.argtypes = [p]
         lib.TessBaseAPIEnd.argtypes = [p]
@@ -79,7 +83,7 @@ class Tesseract:
         self.close()
 
     def lines(self, image: Image.Image) -> list[OcrLine]:
-        """Text lines in reading order with the pixel height of each line's box."""
+        """Text lines in reading order with each line's box height and confidence."""
         gray = image.convert("L")
         width, height = gray.size
         lib, api = self._lib, self._api
@@ -98,8 +102,9 @@ class Tesseract:
                 if ptr:
                     text = ctypes.string_at(ptr).decode("utf-8", "replace").strip()
                     lib.TessDeleteText(ptr)
+                    confidence = float(lib.TessResultIteratorConfidence(it, _RIL_TEXTLINE))
                     if text and lib.TessPageIteratorBoundingBox(page, _RIL_TEXTLINE, *map(ctypes.byref, box)):
-                        out.append(OcrLine(text, float(box[3].value - box[1].value)))
+                        out.append(OcrLine(text, float(box[3].value - box[1].value), confidence))
                 if not lib.TessPageIteratorNext(page, _RIL_TEXTLINE):
                     break
         finally:
@@ -107,6 +112,18 @@ class Tesseract:
         return out
 
 
+def prepare(image: Image.Image) -> Image.Image:
+    """Grayscale, with the long side scaled into the range where Tesseract reads cover type best."""
+    gray = image.convert("L")
+    long_side = max(gray.size)
+    if long_side < _MIN_LONG_SIDE or long_side > _MAX_LONG_SIDE:
+        scale = (_MIN_LONG_SIDE if long_side < _MIN_LONG_SIDE else _MAX_LONG_SIDE) / long_side
+        gray = gray.resize((round(gray.width * scale), round(gray.height * scale)), Image.LANCZOS)
+    return gray
+
+
 def read_cover(image: Image.Image) -> list[OcrLine]:
+    """Lines from the photo and from an inverted copy, which catches light text on dark covers."""
+    gray = prepare(image)
     with Tesseract() as engine:
-        return engine.lines(image)
+        return engine.lines(gray) + engine.lines(ImageOps.invert(gray))

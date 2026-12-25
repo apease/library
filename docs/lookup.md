@@ -80,9 +80,9 @@ form, not the response's identifier lists, which may hold other editions.
 
 ### 4.2 Search
 
-`GET https://openlibrary.org/search.json?title={title}&author={author}&limit=10&fields=key,title,subtitle,author_name,first_publish_year,cover_i`
+`GET https://openlibrary.org/search.json?q={search}&limit=10&fields=key,title,subtitle,author_name,first_publish_year,cover_i`
 
-(`author` omitted when there is no author query.) Each `docs[]` entry is a
+(searches are built as in 6.2). Each `docs[]` entry is a
 work-level candidate: `work_key` from `key` without `/works/`, `title`,
 `subtitle`, `author_name`, `publisher: ""`, `first_publish_year`, no
 ISBNs, no page count, and `cover_url`
@@ -107,7 +107,7 @@ ISBN are kept.
 ### 5.1 Edition by ISBN / 5.2 search
 
 `GET https://www.googleapis.com/books/v1/volumes?q=isbn:{isbn13}&key={key}`
-and `...?q=intitle:{title}+inauthor:{author}&maxResults=10&key={key}`.
+and `...?q={search}&maxResults=10&key={key}`.
 
 Each `items[].volumeInfo` is an edition candidate: `title`, `subtitle`,
 `authors`, `publisher`, year from `publishedDate`, `pageCount`,
@@ -117,48 +117,89 @@ ignored). No `items` -> no results.
 
 ## 6. Cover search
 
-### 6.1 Query from OCR
+Covers are hard to read: stylised type, artwork that OCR mistakes for
+text, and authors printed larger than titles are all common. Version 1
+therefore does not guess which line is the title. It searches with the
+most prominent lines, then ranks results by how much of each book's
+title and authors can be found anywhere on the cover.
 
-Input: the OCR text lines of the cover photo in reading order, each with
-the pixel height of its bounding box. `cover-query.json` holds the cases.
+`cover-query.json` and `ranking.json` hold the cases.
 
-1. Collapse whitespace and trim each line. Drop a line when it has fewer
-   than 3 letters or digits, or when its lower-case text contains any of:
-   `bestsell`, `new york times`, `a novel`, `edition`, `foreword`,
-   `introduction by`, `translated by`, `author of`, `winner of`,
-   `copyright`.
-2. Let `H` be the greatest height among the kept lines. **Title**: the kept
-   lines with height >= 0.75 H, in reading order, at most the first 3,
-   joined with single spaces.
-3. **Author**: among the kept lines lower than 0.75 H, the one with the
-   greatest height (the earliest on ties), with a leading `by ` (any case)
-   removed. Null if there is none.
+### 6.1 Cleaning OCR lines
 
-No kept lines -> no query; ask the user to type the title.
+Input: the OCR text lines in reading order, each with the pixel height of
+its bounding box and a confidence from 0 to 100, or null when the OCR
+engine gives none. Platforms may run OCR more than once per photo (the
+desktop also reads a colour-inverted copy, for light text on dark
+covers) and pass all the lines together.
 
-### 6.2 Searching
+1. Drop a line whose confidence is below 60.
+2. Collapse whitespace and trim. Drop the line if its lower-case text
+   contains any of: `bestsell`, `new york times`, `a novel`, `edition`,
+   `foreword`, `introduction by`, `translated by`, `author of`,
+   `winner of`, `copyright`.
+3. Repeatedly remove the first or last space-separated word while it is a
+   single character or has no letter or digit (OCR often adds stray marks
+   at the ends of a line). Then drop the line if it has fewer than 3
+   letters or digits, or if its letters and digits are fewer than half of
+   its non-space characters.
+4. Drop a line equal, ignoring case, to an earlier kept line.
 
-Run Open Library search (4.2), and Google Books search (5.2) when a key is
-set, and concatenate their candidates in that order.
+### 6.2 Query
 
-### 6.3 Ranking
+With no kept lines there is no query: ask the user to type what is on
+the cover. Otherwise sort the kept lines by height, tallest first (stable,
+so reading order breaks ties). `L1` and `L2` are the first two (`L2` may
+be missing). The query is:
 
-`ranking.json` holds the cases.
+- `text`: `L1` and `L2` joined by a space - shown to the user, who may
+  edit it;
+- `parts`: `[L1, L2]`, or `[L1]`;
+- `evidence`: every kept line, in reading order.
+
+When the user edits the text, the query becomes `text` = the edited
+text, `parts` = `[text]`, and `evidence` = the old evidence plus the
+edited text.
+
+**Search terms** of a string: its tokens (6.4) in order, without
+repeats, at most 6. The **searches** are the space-joined search terms
+of `text` and then of each part, leaving out empty and repeated strings.
+That gives at most three; Open Library requires every word to match, so
+short searches from single lines still work when one line was misread.
+
+### 6.3 Searching
+
+For each search `s`, in order, ask Open Library:
+`GET https://openlibrary.org/search.json?q={s}&limit=10&fields=key,title,subtitle,author_name,first_publish_year,cover_i`
+(results as in 4.2). With a Google Books API key, also ask Google Books
+once with `q={first search}&maxResults=10` (5.1). Concatenate all
+results in that order and rank them. If every request failed, report the
+failure; if some failed, rank what the others returned.
+
+### 6.4 Ranking
 
 - **Tokens** of a text: apply Unicode NFKD, remove combining marks,
-  lower-case, split into maximal runs of letters and digits, and drop the
-  stop words `a an and by de der des die du el en et for in la le les of
-  on or the to un une und with`.
-- **Dice(x, y)** of two token sets = 2|x n y| / (|x| + |y|), and 0 when
-  both are empty.
-- **Title score** = Dice(tokens(query title), tokens(candidate title +
-  " " + subtitle)).
-- **Author score** = the greatest Dice(tokens(query author),
-  tokens(a)) over the candidate's authors `a`; 0 when it has none.
-- **Score** = title score when the query has no author, else
-  0.7 x title score + 0.3 x author score.
+  lower-case, split into maximal runs of letters and digits, and drop
+  runs of one character and the stop words `a an and by de der des die du
+  el en et for in la le les of on or the to un une und with`.
+- `E` is the set of tokens of the whole evidence.
+- A token `t` is **found** when it is in `E`, or when `t` has at least 5
+  characters and some token in `E` with at least 5 characters is within
+  Levenshtein distance 1 of it (one letter added, removed or changed - a
+  common OCR slip).
+- For a candidate, let `T` be the set of distinct tokens of its title
+  (not the subtitle, which covers seldom show in full). Drop the candidate when `T` is
+  empty. **Title hits** = the number of tokens in `T` that are found;
+  **title coverage** = title hits / |T|.
+- **Author coverage** = the greatest, over the candidate's authors with at
+  least one token, of (found distinct tokens of that author / that
+  author's distinct tokens); 0 when there is none.
+- **Score** = 0.7 x title coverage + 0.3 x author coverage.
 
-Drop candidates whose title score is 0 or whose score is below 0.3, sort the rest by descending score
-(stable, so provider order breaks ties), drop later candidates whose
-`(isbn13, work_key)` pair repeats an earlier one when either is non-null,
-and keep the first 10.
+Drop candidates whose title coverage is below 0.5. Sort the rest by score,
+highest first; then by title words not found (|T| - title hits), fewest
+first, so a long catalogue record that happens to contain the cover's
+words loses to the plain title; then by title hits, most first (stable,
+so search order breaks remaining ties). Drop later candidates whose `(isbn13, work_key)`
+pair repeats an earlier one when either is non-null, and keep the first
+10.
