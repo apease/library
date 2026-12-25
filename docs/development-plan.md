@@ -1,6 +1,6 @@
 # Home Library Filing System - Software Development Plan
 
-Version 0.3 - 2026-12-25 - Status: approved; M0-M2 complete
+Version 0.4 - 2026-12-25 - Status: approved; M0-M3 complete
 
 ## 1. Purpose and scope
 
@@ -91,19 +91,21 @@ same JSON test vectors from `spec/test-vectors/`.
 1. **Barcode path (exact).**
    - EAN-13 starting 978/979 -> ISBN-13 directly.
    - ISBN-10 is converted to ISBN-13.
-   - UPC-A (mass-market paperbacks) -> looked up as-is; the app also asks
-     the user to scan the ISBN barcode on the inside cover or type the ISBN
-     if the UPC lookup fails, since bibliographic services index UPCs
-     poorly.
+   - UPC-A (mass-market paperbacks): neither provider maps a UPC to a book,
+     so the app keeps the UPC and asks the user to scan the ISBN barcode on
+     the inside cover or copyright page, or to type the ISBN.
    - Lookup order: Open Library `/api/books?bibkeys=ISBN:{isbn}&jscmd=data`
-     (one request returns resolved author and publisher names) -> Google Books `volumes?q=isbn:{isbn}` (no key needed for
-     low volumes; an optional key can be set). First complete hit wins;
+     (one request returns resolved author and publisher names), then Google
+     Books `volumes?q=isbn:{isbn}` only when the user has set an API key (the
+     keyless quota is zero). A complete Open Library hit wins; otherwise
      fields missing from one source are filled from the other.
 2. **Cover path (probabilistic).** OCR the cover, keep the largest text
    lines as the title candidate and remaining lines as author candidates,
-   query Open Library search and Google Books, rank results by fuzzy
-   title/author similarity, and show the top candidates with thumbnails
-   for the user to confirm. The user's choice fixes the exact edition.
+   query Open Library search (and Google Books with a key), rank results by
+   title/author similarity, and show the top candidates with thumbnails.
+   Open Library results are works, so choosing one lists its editions;
+   the user's choice of edition fixes the exact book. Full rules:
+   [lookup.md](lookup.md).
 3. **Manual path.** Type an ISBN, or fill in the fields by hand.
 
 Duplicate detection: adding a book whose ISBN already exists asks whether
@@ -220,9 +222,9 @@ library/
 | # | Milestone | Deliverables | Exit criteria |
 |---|-----------|--------------|---------------|
 | M0 | Project setup | Repo, plan, CI skeleton, Android SDK + Gradle wrapper, Python package skeleton | Empty app builds to APK; `pytest` runs. Done 2026-12-25 |
-| M1 | Shared spec | `schema.sql`, sync protocol doc, test vectors (ISBN checksums, ISBN-10<->13, UPC, merge cases, API response fixtures) | Reviewed. Done 2026-12-25 except Google Books fixtures, moved to M3 |
+| M1 | Shared spec | `schema.sql`, sync protocol doc, test vectors (ISBN checksums, ISBN-10<->13, UPC, merge cases, API response fixtures) | Reviewed. Done 2026-12-25 |
 | M2 | Core data layer | Room entities/DAO/repository; Python SQLite repository; default-location settings | Unit tests pass on both. Done 2026-12-25 |
-| M3 | Lookup | ISBN normalisation; Open Library and Google Books clients with fixture-based tests; candidate ranking for cover search | Tests pass against recorded fixtures; live smoke test |
+| M3 | Lookup | ISBN normalisation; Open Library and Google Books clients with fixture-based tests; candidate ranking for cover search | Tests pass against recorded fixtures; live smoke test. Done 2026-12-25; Google Books fixtures are synthetic until an API key is available |
 | M4 | Android UI + scanning | Book list, search/filter, detail/edit with location picker and conditional detail prompt, settings, CameraX barcode screen, cover OCR screen, candidate chooser, manual entry | Can add a real book by barcode and by cover on a device/emulator |
 | M5 | Ubuntu UI + scanning | Same screens in GTK4; webcam and image-file scanning; Tesseract cover OCR | Same scenarios pass on Ubuntu |
 | M6 | Sync | Desktop server with pairing QR and token store; Android client and WorkManager job; conflict handling | Shared merge vectors pass; end-to-end sync test (desktop server + JVM client) passes; manual phone<->desktop test |

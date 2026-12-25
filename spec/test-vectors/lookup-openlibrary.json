@@ -1,0 +1,336 @@
+{
+ "description": "Parsing recorded Open Library responses (docs/lookup.md section 4). `fixture` is relative to spec/fixtures/. `isbn` cases expect one candidate or null for the requested `isbn13`; `search` and `editions` cases expect the candidate list in order (`editions` copies `work_authors`).",
+ "cases": [
+  {
+   "name": "edition by isbn",
+   "kind": "isbn",
+   "fixture": "openlibrary/books-9780262033848.json",
+   "isbn13": "9780262033848",
+   "expected": {
+    "title": "Introduction to Algorithms",
+    "subtitle": null,
+    "authors": [
+     "Thomas H. Cormen",
+     "Charles E. Leiserson",
+     "Ronald L. Rivest",
+     "Clifford Stein"
+    ],
+    "publisher": "The MIT Press",
+    "published_year": 2009,
+    "isbn13": "9780262033848",
+    "isbn10": "0262033844",
+    "page_count": 1292,
+    "cover_url": "https://covers.openlibrary.org/b/id/11106524-M.jpg",
+    "source": "openlibrary",
+    "work_key": null
+   }
+  },
+  {
+   "name": "non-latin author",
+   "kind": "isbn",
+   "fixture": "openlibrary/books-9780140449136.json",
+   "isbn13": "9780140449136",
+   "expected": {
+    "title": "Crime and punishment",
+    "subtitle": null,
+    "authors": [
+     "\u0424\u0451\u0434\u043e\u0440 \u0414\u043e\u0441\u0442\u043e\u0435\u0432\u0441\u043a\u0438\u0439"
+    ],
+    "publisher": "Penguin",
+    "published_year": 2003,
+    "isbn13": "9780140449136",
+    "isbn10": "0140449132",
+    "page_count": 671,
+    "cover_url": "https://covers.openlibrary.org/b/id/14935910-M.jpg",
+    "source": "openlibrary",
+    "work_key": null
+   }
+  },
+  {
+   "name": "not found",
+   "kind": "isbn",
+   "fixture": "openlibrary/books-9781937873998.json",
+   "isbn13": "9781937873998",
+   "expected": null
+  },
+  {
+   "name": "search returns works",
+   "kind": "search",
+   "fixture": "openlibrary/search-introduction-to-algorithms-cormen.json",
+   "expected": [
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "",
+     "published_year": 1990,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": "https://covers.openlibrary.org/b/id/2341462-M.jpg",
+     "source": "openlibrary",
+     "work_key": "OL4781294W"
+    },
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, and Cli\ufb00ord Stein. Introduction to Algorithms. MIT Press, 4th edition, 2022."
+     ],
+     "publisher": "",
+     "published_year": 2022,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL44032030W"
+    },
+    {
+     "title": "Introduction to Algorithms Text in Russian",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson"
+     ],
+     "publisher": "",
+     "published_year": 2005,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": "https://covers.openlibrary.org/b/id/14433378-M.jpg",
+     "source": "openlibrary",
+     "work_key": "OL31327254W"
+    },
+    {
+     "title": "Introduction to Algorithms third Edition by Cormen, Thomas H.; Leiserson, Charles E.; Rivest, Ronald L.; published by The MIT Press Hardcover",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen"
+     ],
+     "publisher": "",
+     "published_year": 2009,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": "https://covers.openlibrary.org/b/id/15111140-M.jpg",
+     "source": "openlibrary",
+     "work_key": "OL43831378W"
+    },
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen,  Charles E. Leiserson,  Ronald L. Rivest ,Clifford Stein"
+     ],
+     "publisher": "",
+     "published_year": 2001,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": "https://covers.openlibrary.org/b/id/15343131-M.jpg",
+     "source": "openlibrary",
+     "work_key": "OL46731642W"
+    },
+    {
+     "title": "Introduction to Algorithms (Instructor's Manual)",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "",
+     "published_year": 2014,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL36029740W"
+    },
+    {
+     "title": "Introduction to Algorithms (International Edition)",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL36771409W"
+    }
+   ]
+  },
+  {
+   "name": "editions of a work, duplicates by isbn13 dropped",
+   "kind": "editions",
+   "fixture": "openlibrary/editions-OL4781294W.json",
+   "work_authors": [
+    "Thomas H. Cormen",
+    "Charles E. Leiserson",
+    "Ronald L. Rivest",
+    "Clifford Stein"
+   ],
+   "expected": [
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "MIT Press",
+     "published_year": 2001,
+     "isbn13": "9781423724605",
+     "isbn10": "1423724607",
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "MIT Press",
+     "published_year": 2022,
+     "isbn13": "9780262046305",
+     "isbn10": "026204630X",
+     "page_count": 1310,
+     "cover_url": "https://covers.openlibrary.org/b/id/13768952-M.jpg",
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "Brand: PHI Learning",
+     "published_year": 2010,
+     "isbn13": "9788120340077",
+     "isbn10": "8120340078",
+     "page_count": 1312,
+     "cover_url": "https://covers.openlibrary.org/b/id/11115497-M.jpg",
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "title": "Introduction to Algorithms, Second Edition",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "The MIT Press",
+     "published_year": 2001,
+     "isbn13": "9780262531962",
+     "isbn10": "0262531968",
+     "page_count": 1184,
+     "cover_url": "https://covers.openlibrary.org/b/id/151333-M.jpg",
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "MIT Press",
+     "published_year": 2009,
+     "isbn13": "9780262258104",
+     "isbn10": "0262258102",
+     "page_count": 1320,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "MIT Press",
+     "published_year": 2009,
+     "isbn13": "9780262270830",
+     "isbn10": "0262270838",
+     "page_count": 1320,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "MIT Press",
+     "published_year": 2009,
+     "isbn13": "9780262259460",
+     "isbn10": "026225946X",
+     "page_count": 1320,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "title": "Introduction to Algorithms and Java CD-ROM",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "McGraw-Hill Science/Engineering/Math",
+     "published_year": 2003,
+     "isbn13": "9780072970548",
+     "isbn10": "0072970545",
+     "page_count": 1056,
+     "cover_url": "https://covers.openlibrary.org/b/id/8664679-M.jpg",
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ]
+  }
+ ]
+}

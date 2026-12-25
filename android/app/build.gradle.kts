@@ -38,6 +38,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty("library.spec.dir", rootProject.file("../spec").absolutePath)
+            it.environment("LIBRARY_LIVE_TESTS", System.getenv("LIBRARY_LIVE_TESTS") ?: "")
         }
     }
 }
@@ -61,8 +62,10 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
 }

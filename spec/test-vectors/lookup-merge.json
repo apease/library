@@ -1,0 +1,185 @@
+{
+ "description": "Merging ISBN lookup results (docs/lookup.md section 3, step 3). `primary` is Open Library's result, `secondary` Google Books'; either may be null.",
+ "cases": [
+  {
+   "name": "missing fields filled, source kept",
+   "primary": {
+    "title": "Introduction to Algorithms",
+    "subtitle": null,
+    "authors": [
+     "Thomas H. Cormen",
+     "Charles E. Leiserson",
+     "Ronald L. Rivest",
+     "Clifford Stein"
+    ],
+    "publisher": "The MIT Press",
+    "published_year": 2009,
+    "isbn13": "9780262033848",
+    "isbn10": "0262033844",
+    "page_count": null,
+    "cover_url": null,
+    "source": "openlibrary",
+    "work_key": null
+   },
+   "secondary": {
+    "title": "Introduction to Algorithms (ignored)",
+    "subtitle": "Third edition",
+    "authors": [
+     "X"
+    ],
+    "publisher": "MIT Press",
+    "published_year": 2010,
+    "isbn13": "9780262033848",
+    "isbn10": "0262033844",
+    "page_count": 1313,
+    "cover_url": "https://example.org/c.jpg",
+    "source": "googlebooks",
+    "work_key": null
+   },
+   "expected": {
+    "title": "Introduction to Algorithms",
+    "subtitle": "Third edition",
+    "authors": [
+     "Thomas H. Cormen",
+     "Charles E. Leiserson",
+     "Ronald L. Rivest",
+     "Clifford Stein"
+    ],
+    "publisher": "The MIT Press",
+    "published_year": 2009,
+    "isbn13": "9780262033848",
+    "isbn10": "0262033844",
+    "page_count": 1313,
+    "cover_url": "https://example.org/c.jpg",
+    "source": "openlibrary",
+    "work_key": null
+   }
+  },
+  {
+   "name": "empty authors and blank publisher are filled",
+   "primary": {
+    "title": "T",
+    "subtitle": null,
+    "authors": [],
+    "publisher": "",
+    "published_year": 2001,
+    "isbn13": "9780262033848",
+    "isbn10": "0262033844",
+    "page_count": null,
+    "cover_url": null,
+    "source": "openlibrary",
+    "work_key": null
+   },
+   "secondary": {
+    "title": "T2",
+    "subtitle": null,
+    "authors": [
+     "A"
+    ],
+    "publisher": "P",
+    "published_year": 1999,
+    "isbn13": null,
+    "isbn10": null,
+    "page_count": 10,
+    "cover_url": null,
+    "source": "googlebooks",
+    "work_key": null
+   },
+   "expected": {
+    "title": "T",
+    "subtitle": null,
+    "authors": [
+     "A"
+    ],
+    "publisher": "P",
+    "published_year": 2001,
+    "isbn13": "9780262033848",
+    "isbn10": "0262033844",
+    "page_count": 10,
+    "cover_url": null,
+    "source": "openlibrary",
+    "work_key": null
+   }
+  },
+  {
+   "name": "only secondary",
+   "primary": null,
+   "secondary": {
+    "title": "T",
+    "subtitle": null,
+    "authors": [
+     "A"
+    ],
+    "publisher": "P",
+    "published_year": null,
+    "isbn13": null,
+    "isbn10": null,
+    "page_count": null,
+    "cover_url": null,
+    "source": "googlebooks",
+    "work_key": null
+   },
+   "expected": {
+    "title": "T",
+    "subtitle": null,
+    "authors": [
+     "A"
+    ],
+    "publisher": "P",
+    "published_year": null,
+    "isbn13": null,
+    "isbn10": null,
+    "page_count": null,
+    "cover_url": null,
+    "source": "googlebooks",
+    "work_key": null
+   }
+  },
+  {
+   "name": "only primary",
+   "primary": {
+    "title": "Introduction to Algorithms",
+    "subtitle": null,
+    "authors": [
+     "Thomas H. Cormen",
+     "Charles E. Leiserson",
+     "Ronald L. Rivest",
+     "Clifford Stein"
+    ],
+    "publisher": "The MIT Press",
+    "published_year": 2009,
+    "isbn13": "9780262033848",
+    "isbn10": "0262033844",
+    "page_count": null,
+    "cover_url": null,
+    "source": "openlibrary",
+    "work_key": null
+   },
+   "secondary": null,
+   "expected": {
+    "title": "Introduction to Algorithms",
+    "subtitle": null,
+    "authors": [
+     "Thomas H. Cormen",
+     "Charles E. Leiserson",
+     "Ronald L. Rivest",
+     "Clifford Stein"
+    ],
+    "publisher": "The MIT Press",
+    "published_year": 2009,
+    "isbn13": "9780262033848",
+    "isbn10": "0262033844",
+    "page_count": null,
+    "cover_url": null,
+    "source": "openlibrary",
+    "work_key": null
+   }
+  },
+  {
+   "name": "neither",
+   "primary": null,
+   "secondary": null,
+   "expected": null
+  }
+ ]
+}

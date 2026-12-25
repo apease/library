@@ -1,0 +1,70 @@
+{
+ "description": "Parsing Google Books responses (docs/lookup.md section 5). The fixtures are synthetic; see spec/fixtures/googlebooks/SYNTHETIC.md. Every case expects a candidate list.",
+ "cases": [
+  {
+   "name": "edition by isbn",
+   "fixture": "googlebooks/isbn-9780262033848.json",
+   "expected": [
+    {
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Thomas H. Cormen",
+      "Charles E. Leiserson",
+      "Ronald L. Rivest",
+      "Clifford Stein"
+     ],
+     "publisher": "MIT Press",
+     "published_year": 2009,
+     "isbn13": "9780262033848",
+     "isbn10": "0262033844",
+     "page_count": 1313,
+     "cover_url": "https://books.google.com/books/content?id=synthetic-1&zoom=1",
+     "source": "googlebooks",
+     "work_key": null
+    }
+   ]
+  },
+  {
+   "name": "no items",
+   "fixture": "googlebooks/isbn-9781937873998.json",
+   "expected": []
+  },
+  {
+   "name": "search; invalid isbn ignored; untitled item dropped",
+   "fixture": "googlebooks/search-crime-and-punishment.json",
+   "expected": [
+    {
+     "title": "Crime and Punishment",
+     "subtitle": null,
+     "authors": [
+      "Fyodor Dostoevsky"
+     ],
+     "publisher": "Penguin UK",
+     "published_year": 2003,
+     "isbn13": "9780140449136",
+     "isbn10": "0140449132",
+     "page_count": 720,
+     "cover_url": "https://books.google.com/books/content?id=synthetic-2&zoom=1",
+     "source": "googlebooks",
+     "work_key": null
+    },
+    {
+     "title": "Crime and Punishment",
+     "subtitle": "A Novel in Six Parts with an Epilogue",
+     "authors": [
+      "F. Dostoevsky"
+     ],
+     "publisher": "",
+     "published_year": 1917,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "googlebooks",
+     "work_key": null
+    }
+   ]
+  }
+ ]
+}

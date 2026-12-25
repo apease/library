@@ -1,0 +1,642 @@
+{
+ "description": "Ranking cover-search candidates (docs/lookup.md 6.3). Candidates carry an extra `id` used only to name the expected order.",
+ "cases": [
+  {
+   "name": "author breaks title ties; diacritic-free non-Latin author scores 0",
+   "query": {
+    "title": "Crime and Punishment",
+    "author": "Fyodor Dostoevsky"
+   },
+   "candidates": [
+    {
+     "id": "c1",
+     "title": "Crime and punishment",
+     "subtitle": null,
+     "authors": [
+      "\u0424\u0451\u0434\u043e\u0440 \u0414\u043e\u0441\u0442\u043e\u0435\u0432\u0441\u043a\u0438\u0439"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "c2",
+     "title": "Crime and Punishment",
+     "subtitle": null,
+     "authors": [
+      "Fyodor Dostoevsky"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "c3",
+     "title": "Punishment Park",
+     "subtitle": null,
+     "authors": [
+      "Someone"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "c4",
+     "title": "Gardening",
+     "subtitle": null,
+     "authors": [
+      "Fyodor Dostoevsky"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "c5",
+     "title": "Crime and Punishment",
+     "subtitle": "A Novel in Six Parts",
+     "authors": [
+      "F. Dostoevsky"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "c2",
+    "c1",
+    "c5",
+    "c3"
+   ]
+  },
+  {
+   "name": "no author; stable on ties",
+   "query": {
+    "title": "Dune",
+    "author": null
+   },
+   "candidates": [
+    {
+     "id": "d1",
+     "title": "Dune Messiah",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "d2",
+     "title": "Messiah",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "d3",
+     "title": "Children of Dune",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "d4",
+     "title": "DUNE",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "d4",
+    "d1",
+    "d3"
+   ]
+  },
+  {
+   "name": "duplicates by isbn13 or work_key dropped, unidentified kept",
+   "query": {
+    "title": "Emma",
+    "author": null
+   },
+   "candidates": [
+    {
+     "id": "e1",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": "9780141439587",
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "e2",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": "9780141439587",
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "e3",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL66562W"
+    },
+    {
+     "id": "e4",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "OL66562W"
+    },
+    {
+     "id": "e5",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "e6",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "e1",
+    "e3",
+    "e5",
+    "e6"
+   ]
+  },
+  {
+   "name": "diacritics and stop words ignored",
+   "query": {
+    "title": "Les Mis\u00e9rables",
+    "author": null
+   },
+   "candidates": [
+    {
+     "id": "m1",
+     "title": "LES MISERABLES",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "m2",
+     "title": "Miserables, Les",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "m1",
+    "m2"
+   ]
+  },
+  {
+   "name": "ligature folded by NFKD",
+   "query": {
+    "title": "Introduction to Algorithms",
+    "author": "Clifford Stein"
+   },
+   "candidates": [
+    {
+     "id": "l1",
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Cli\ufb00ord Stein"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "l2",
+     "title": "Introduction to Algorithms",
+     "subtitle": null,
+     "authors": [
+      "Clifford Stone"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "l1",
+    "l2"
+   ]
+  },
+  {
+   "name": "first ten kept",
+   "query": {
+    "title": "Emma",
+    "author": null
+   },
+   "candidates": [
+    {
+     "id": "n00",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W0"
+    },
+    {
+     "id": "n01",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W1"
+    },
+    {
+     "id": "n02",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W2"
+    },
+    {
+     "id": "n03",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W3"
+    },
+    {
+     "id": "n04",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W4"
+    },
+    {
+     "id": "n05",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W5"
+    },
+    {
+     "id": "n06",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W6"
+    },
+    {
+     "id": "n07",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W7"
+    },
+    {
+     "id": "n08",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W8"
+    },
+    {
+     "id": "n09",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W9"
+    },
+    {
+     "id": "n10",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W10"
+    },
+    {
+     "id": "n11",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": "W11"
+    }
+   ],
+   "expected": [
+    "n00",
+    "n01",
+    "n02",
+    "n03",
+    "n04",
+    "n05",
+    "n06",
+    "n07",
+    "n08",
+    "n09"
+   ]
+  },
+  {
+   "name": "threshold: exactly 0.3 kept, below dropped",
+   "query": {
+    "title": "w1 w2 w3 w4 w5 w6 w7 w8 w9 w10",
+    "author": null
+   },
+   "candidates": [
+    {
+     "id": "t1",
+     "title": "w1 w2 w3 x4 x5 x6 x7 x8 x9 x10",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "t2",
+     "title": "w1 w2 x3 x4 x5 x6 x7 x8 x9 x10",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "t3",
+     "title": "omega",
+     "subtitle": null,
+     "authors": [],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "t1"
+   ]
+  },
+  {
+   "name": "author match alone is not enough",
+   "query": {
+    "title": "Emma",
+    "author": "Jane Austen"
+   },
+   "candidates": [
+    {
+     "id": "a1",
+     "title": "Persuasion",
+     "subtitle": null,
+     "authors": [
+      "Jane Austen"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    },
+    {
+     "id": "a2",
+     "title": "Emma",
+     "subtitle": null,
+     "authors": [
+      "Someone Else"
+     ],
+     "publisher": "",
+     "published_year": null,
+     "isbn13": null,
+     "isbn10": null,
+     "page_count": null,
+     "cover_url": null,
+     "source": "openlibrary",
+     "work_key": null
+    }
+   ],
+   "expected": [
+    "a2"
+   ]
+  }
+ ]
+}

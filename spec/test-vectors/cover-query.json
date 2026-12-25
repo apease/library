@@ -1,0 +1,232 @@
+{
+ "description": "Building a search query from cover OCR lines (docs/lookup.md 6.1). `lines` are in reading order; `expected` is {title, author} or null.",
+ "cases": [
+  {
+   "name": "novel with blurbs",
+   "lines": [
+    {
+     "text": "THE NEW YORK TIMES BESTSELLER",
+     "height": 30
+    },
+    {
+     "text": "PROJECT",
+     "height": 120
+    },
+    {
+     "text": "HAIL MARY",
+     "height": 118
+    },
+    {
+     "text": "A NOVEL",
+     "height": 40
+    },
+    {
+     "text": "ANDY WEIR",
+     "height": 70
+    },
+    {
+     "text": "Author of The Martian",
+     "height": 28
+    }
+   ],
+   "expected": {
+    "title": "PROJECT HAIL MARY",
+    "author": "ANDY WEIR"
+   }
+  },
+  {
+   "name": "textbook, authors above title",
+   "lines": [
+    {
+     "text": "THOMAS H. CORMEN",
+     "height": 40
+    },
+    {
+     "text": "CHARLES E. LEISERSON",
+     "height": 40
+    },
+    {
+     "text": "RONALD L. RIVEST",
+     "height": 40
+    },
+    {
+     "text": "CLIFFORD STEIN",
+     "height": 40
+    },
+    {
+     "text": "INTRODUCTION TO",
+     "height": 90
+    },
+    {
+     "text": "ALGORITHMS",
+     "height": 95
+    },
+    {
+     "text": "THIRD EDITION",
+     "height": 50
+    }
+   ],
+   "expected": {
+    "title": "INTRODUCTION TO ALGORITHMS",
+    "author": "THOMAS H. CORMEN"
+   }
+  },
+  {
+   "name": "whitespace, by-prefix, translator dropped",
+   "lines": [
+    {
+     "text": "  Crime   and  ",
+     "height": 80
+    },
+    {
+     "text": "Punishment",
+     "height": 82
+    },
+    {
+     "text": "by Fyodor Dostoevsky",
+     "height": 35
+    },
+    {
+     "text": "Translated by David McDuff",
+     "height": 20
+    },
+    {
+     "text": "PENGUIN CLASSICS",
+     "height": 18
+    }
+   ],
+   "expected": {
+    "title": "Crime and Punishment",
+    "author": "Fyodor Dostoevsky"
+   }
+  },
+  {
+   "name": "upper-case BY prefix",
+   "lines": [
+    {
+     "text": "EMMA",
+     "height": 150
+    },
+    {
+     "text": "BY JANE AUSTEN",
+     "height": 50
+    }
+   ],
+   "expected": {
+    "title": "EMMA",
+    "author": "JANE AUSTEN"
+   }
+  },
+  {
+   "name": "short lines dropped; no author",
+   "lines": [
+    {
+     "text": "12",
+     "height": 10
+    },
+    {
+     "text": "&",
+     "height": 50
+    },
+    {
+     "text": "DUNE",
+     "height": 200
+    }
+   ],
+   "expected": {
+    "title": "DUNE",
+    "author": null
+   }
+  },
+  {
+   "name": "at most three title lines; author must be below the title threshold",
+   "lines": [
+    {
+     "text": "ONE",
+     "height": 100
+    },
+    {
+     "text": "TWO",
+     "height": 100
+    },
+    {
+     "text": "THREE",
+     "height": 100
+    },
+    {
+     "text": "FOUR",
+     "height": 100
+    },
+    {
+     "text": "Smith",
+     "height": 40
+    }
+   ],
+   "expected": {
+    "title": "ONE TWO THREE",
+    "author": "Smith"
+   }
+  },
+  {
+   "name": "author tie goes to the earliest line",
+   "lines": [
+    {
+     "text": "TITLE WORDS",
+     "height": 100
+    },
+    {
+     "text": "First Author",
+     "height": 40
+    },
+    {
+     "text": "Second Author",
+     "height": 40
+    }
+   ],
+   "expected": {
+    "title": "TITLE WORDS",
+    "author": "First Author"
+   }
+  },
+  {
+   "name": "boundary: exactly 0.75 H is title",
+   "lines": [
+    {
+     "text": "BIG",
+     "height": 100
+    },
+    {
+     "text": "SMALLER",
+     "height": 75
+    },
+    {
+     "text": "Writer",
+     "height": 74
+    }
+   ],
+   "expected": {
+    "title": "BIG SMALLER",
+    "author": "Writer"
+   }
+  },
+  {
+   "name": "nothing usable",
+   "lines": [
+    {
+     "text": "bestseller!!",
+     "height": 50
+    },
+    {
+     "text": "x",
+     "height": 20
+    }
+   ],
+   "expected": null
+  },
+  {
+   "name": "no lines",
+   "lines": [],
+   "expected": null
+  }
+ ]
+}
