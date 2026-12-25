@@ -1,0 +1,55 @@
+package org.home.library.ui
+
+import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import org.home.library.data.BookRepository
+import org.home.library.data.LibraryDatabase
+import org.home.library.data.PendingLookups
+import org.home.library.data.SettingsRepository
+import org.home.library.data.SpecFiles
+import org.home.library.lookup.JsonFetcher
+import org.home.library.lookup.LookupService
+import org.home.library.lookup.ProviderException
+import java.io.File
+
+/** Real repositories over an in-memory Room database and a temporary DataStore, plus a scripted network. */
+class TestDeps(scope: TestScope, dir: File) {
+    val db: LibraryDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), LibraryDatabase::class.java)
+        .allowMainThreadQueries()
+        .setQueryExecutor { it.run() }
+        .setTransactionExecutor { it.run() }
+        .build()
+    private val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { File(dir, "settings.preferences_pb") }
+    val settings = SettingsRepository(store)
+    val pending = PendingLookups(store)
+    val books = BookRepository(db.bookDao(), { "phone-1" })
+    val net = FakeNet()
+    val lookup: suspend () -> LookupService = { LookupService(net, settings.settings.first().googleBooksApiKey) }
+
+    /** Serves responses by URL prefix; a [ProviderException] value is thrown instead. */
+    class FakeNet : JsonFetcher {
+        val routes = linkedMapOf<String, Any>()
+        val requests = mutableListOf<String>()
+
+        override suspend fun fetch(url: String): JsonElement {
+            requests += url
+            val response = routes.entries.firstOrNull { url.startsWith(it.key) }?.value ?: throw ProviderException("no route for $url")
+            if (response is ProviderException) throw response
+            return response as JsonElement
+        }
+    }
+
+    companion object {
+        const val OL_ISBN = "https://openlibrary.org/api/books?bibkeys=ISBN:"
+        const val OL_SEARCH = "https://openlibrary.org/search.json?"
+        const val OL_EDITIONS = "https://openlibrary.org/works/"
+
+        fun fixture(path: String): JsonElement = Json.parseToJsonElement(SpecFiles.text("fixtures/$path"))
+    }
+}
