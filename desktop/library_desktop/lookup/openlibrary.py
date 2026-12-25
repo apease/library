@@ -124,5 +124,5 @@ def _names(items: Any) -> list[Any]:
 
 def _https(url: str | None) -> str | None:
     if url and url.startswith("http://"):
-        return "https://" + url[len("http://"):]
+        return "https://" + url[len("http://") :]
     return url

@@ -1,6 +1,6 @@
 # Home Library Filing System - Software Development Plan
 
-Version 0.5 - 2026-12-25 - Status: approved; M0-M4 complete
+Version 0.6 - 2026-12-25 - Status: approved; M0-M5 complete
 
 ## 1. Purpose and scope
 
@@ -75,8 +75,8 @@ reminders, iOS, Windows/macOS packaging.
 |---------|--------|--------|
 | Language / UI | Python 3.12, GTK 4 + libadwaita via PyGObject | Native Ubuntu look; all pieces ship in the Ubuntu archive (`python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1`) |
 | Barcode | ZBar (`python3-pyzbar`, `libzbar0`) | Decodes EAN-13/UPC-A from images |
-| Webcam | OpenCV (`python3-opencv`) | Frame capture for live scanning |
-| Cover text | Tesseract (`tesseract-ocr`) | Offline OCR |
+| Webcam | GStreamer `v4l2src` + `appsink` (`gstreamer1.0-plugins-good`, GI bindings) | Already part of Ubuntu desktop installs; frames go straight to GTK and ZBar. `LIBRARY_CAMERA` picks a device or `off` |
+| Cover text | Tesseract C API via ctypes (`libtesseract5`, `tesseract-ocr-eng`) | Offline OCR with per-line bounding boxes (needed for the cover query) and no extra Python packages |
 | Persistence | SQLite (stdlib `sqlite3`) | Same schema as the phone |
 | Sync server | stdlib `http.server` in a background thread | No extra dependencies; LAN only |
 | Packaging | `.deb` built with `dpkg-deb`, plus a `pip install`-able source package | Installable on Ubuntu |
@@ -119,7 +119,7 @@ this is a second copy or the same book.
  | Compose UI               |                  | GTK4/libadwaita UI       |
  | ViewModels               |                  | Controllers              |
  +--------------------------+                  +--------------------------+
- | Scan (CameraX+ML Kit)    |                  | Scan (OpenCV+ZBar,       |
+ | Scan (CameraX+ML Kit)    |                  | Scan (GStreamer+ZBar,    |
  | Lookup (OpenLib, GBooks) |                  |   Tesseract)             |
  | Repository               |                  | Lookup (OpenLib, GBooks) |
  | Sync client (WorkManager)|  HTTP/JSON, LAN  | Repository               |
@@ -226,7 +226,7 @@ library/
 | M2 | Core data layer | Room entities/DAO/repository; Python SQLite repository; default-location settings | Unit tests pass on both. Done 2026-12-25 |
 | M3 | Lookup | ISBN normalisation; Open Library and Google Books clients with fixture-based tests; candidate ranking for cover search | Tests pass against recorded fixtures; live smoke test. Done 2026-12-25; Google Books fixtures are synthetic until an API key is available |
 | M4 | Android UI + scanning | Book list, search/filter, detail/edit with location picker and conditional detail prompt, settings, CameraX barcode screen, cover OCR screen, candidate chooser, manual entry | Can add a real book by barcode and by cover on a device/emulator. Done 2026-12-25 on an emulator: typed ISBN and picked cover photo with live Open Library and on-device OCR; live camera scanning still needs a physical phone |
-| M5 | Ubuntu UI + scanning | Same screens in GTK4; webcam and image-file scanning; Tesseract cover OCR | Same scenarios pass on Ubuntu |
+| M5 | Ubuntu UI + scanning | Same screens in GTK4; webcam and image-file scanning; Tesseract cover OCR | Same scenarios pass on Ubuntu. Done 2026-12-25: UI tests on a private Broadway display; barcode/OCR backend tests run in CI (packages not yet installed on the dev machine) |
 | M6 | Sync | Desktop server with pairing QR and token store; Android client and WorkManager job; conflict handling | Shared merge vectors pass; end-to-end sync test (desktop server + JVM client) passes; manual phone<->desktop test |
 | M7 | Import/export | CSV and JSON on both | Round-trip tests |
 | M8 | Packaging | Signed release APK (R8 shrinking, per-ABI APKs: the debug APK is 78 MB, mostly unshrunk code and ML Kit native libraries for four ABIs); `.deb` for Ubuntu | APK installs on a device; `.deb` installs on clean 24.04 |
@@ -278,7 +278,7 @@ Current machine status (checked 2026-12-25):
 | Android SDK (cmdline-tools, platform 35, build-tools) | **missing - must be downloaded from Google (~1-2 GB installed)** |
 | Gradle | not installed; the Gradle wrapper downloads it (~150 MB) |
 | python3-gi, GTK 4, libadwaita, libzbar | installed |
-| python3-pyzbar, python3-opencv, tesseract-ocr | to install via apt |
+| python3-pyzbar, tesseract-ocr-eng, python3-pytest | to install via apt (GStreamer, libtesseract5, libzbar0 already present) |
 | GitHub CLI | installed and authenticated |
 
 ## 12. Risks and mitigations

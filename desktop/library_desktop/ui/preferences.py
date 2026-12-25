@@ -1,0 +1,38 @@
+"""Preferences: default location and Google Books key."""
+
+from gi.repository import Adw
+
+from .context import AppContext
+from .location import LocationRows
+
+
+class PreferencesDialog(Adw.PreferencesDialog):
+    def __init__(self, ctx: AppContext):
+        super().__init__(title="Preferences")
+        settings = ctx.settings.load()
+        page = Adw.PreferencesPage(title="General", icon_name="preferences-system-symbolic")
+        where = Adw.PreferencesGroup(
+            title="Default location",
+            description="New books start here. You can change each book's location when you add it.",
+        )
+        self.location = LocationRows(
+            settings.default_location,
+            settings.default_location_detail or "",
+            lambda loc, detail: ctx.settings.set_default_location(loc, detail or None),
+        )
+        for row in self.location.rows():
+            where.add(row)
+        page.add(where)
+
+        books = Adw.PreferencesGroup(
+            title="Google Books",
+            description="Optional. Open Library is always used; with a Google Books API key the app also asks "
+            "Google Books when Open Library is missing a book or details.",
+        )
+        self.key_row = Adw.PasswordEntryRow(
+            title="API key", text=settings.google_books_api_key or "", show_apply_button=True
+        )
+        self.key_row.connect("apply", lambda row: ctx.settings.set_google_books_api_key(row.get_text()))
+        books.add(self.key_row)
+        page.add(books)
+        self.add(page)

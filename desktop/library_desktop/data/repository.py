@@ -113,16 +113,12 @@ class BookRepository:
         """Non-deleted books with the same ISBN-13 or UPC, for duplicate warnings."""
         if isbn13 is None and upc is None:
             return []
-        rows = self._db.execute(
-            "SELECT * FROM book WHERE deleted = 0 AND (isbn13 = ? OR upc = ?)", (isbn13, upc)
-        )
+        rows = self._db.execute("SELECT * FROM book WHERE deleted = 0 AND (isbn13 = ? OR upc = ?)", (isbn13, upc))
         return [_from_row(r) for r in rows]
 
     def changed_since(self, seq: int, limit: int) -> list[Book]:
         """Rows (including tombstones) written after sequence ``seq``, oldest first."""
-        rows = self._db.execute(
-            "SELECT * FROM book WHERE server_seq > ? ORDER BY server_seq LIMIT ?", (seq, limit)
-        )
+        rows = self._db.execute("SELECT * FROM book WHERE server_seq > ? ORDER BY server_seq LIMIT ?", (seq, limit))
         return [_from_row(r) for r in rows]
 
     # Local edits

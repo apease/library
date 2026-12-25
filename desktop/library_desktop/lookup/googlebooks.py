@@ -29,7 +29,7 @@ def parse_volumes(data: Any) -> list[Candidate]:
         links = info.get("imageLinks")
         thumb = clean(links.get("thumbnail")) if isinstance(links, dict) else None
         if thumb and thumb.startswith("http://"):
-            thumb = "https://" + thumb[len("http://"):]
+            thumb = "https://" + thumb[len("http://") :]
         out.append(
             Candidate(
                 title=title,
