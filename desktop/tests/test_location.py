@@ -1,4 +1,4 @@
-from library_desktop.location import Location
+from library_desktop.data.location import Location
 
 
 def test_codes_round_trip():

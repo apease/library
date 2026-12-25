@@ -1,6 +1,6 @@
 # Home Library Filing System - Software Development Plan
 
-Version 0.2 - 2026-12-25 - Status: approved; M0 and M1 complete
+Version 0.3 - 2026-12-25 - Status: approved; M0-M2 complete
 
 ## 1. Purpose and scope
 
@@ -221,7 +221,7 @@ library/
 |---|-----------|--------------|---------------|
 | M0 | Project setup | Repo, plan, CI skeleton, Android SDK + Gradle wrapper, Python package skeleton | Empty app builds to APK; `pytest` runs. Done 2026-12-25 |
 | M1 | Shared spec | `schema.sql`, sync protocol doc, test vectors (ISBN checksums, ISBN-10<->13, UPC, merge cases, API response fixtures) | Reviewed. Done 2026-12-25 except Google Books fixtures, moved to M3 |
-| M2 | Core data layer | Room entities/DAO/repository; Python SQLite repository; default-location settings | Unit tests pass on both |
+| M2 | Core data layer | Room entities/DAO/repository; Python SQLite repository; default-location settings | Unit tests pass on both. Done 2026-12-25 |
 | M3 | Lookup | ISBN normalisation; Open Library and Google Books clients with fixture-based tests; candidate ranking for cover search | Tests pass against recorded fixtures; live smoke test |
 | M4 | Android UI + scanning | Book list, search/filter, detail/edit with location picker and conditional detail prompt, settings, CameraX barcode screen, cover OCR screen, candidate chooser, manual entry | Can add a real book by barcode and by cover on a device/emulator |
 | M5 | Ubuntu UI + scanning | Same screens in GTK4; webcam and image-file scanning; Tesseract cover OCR | Same scenarios pass on Ubuntu |

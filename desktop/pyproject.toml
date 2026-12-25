@@ -19,5 +19,8 @@ library-desktop = "library_desktop.app:main"
 [tool.setuptools.packages.find]
 include = ["library_desktop*"]
 
+[tool.setuptools.package-data]
+"library_desktop.data" = ["schema.sql"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
