@@ -1,6 +1,6 @@
 """The Adw.Application."""
 
-from gi.repository import Adw, Gio
+from gi.repository import Adw, Gio, Gtk
 
 from .. import __version__
 from .context import AppContext
@@ -28,6 +28,10 @@ class LibraryApplication(Adw.Application):
         self.set_accels_for_action("app.quit", ["<Control>q"])
         self.set_accels_for_action("app.preferences", ["<Control>comma"])
 
+    def do_startup(self) -> None:
+        Adw.Application.do_startup(self)
+        Gtk.Window.set_default_icon_name(APP_ID)
+
     def do_activate(self) -> None:
         if self.window is None:
             if self._ctx is None:
@@ -53,7 +57,7 @@ class LibraryApplication(Adw.Application):
     def _about(self, *_: object) -> None:
         Adw.AboutDialog(
             application_name="Home Library",
-            application_icon="accessories-dictionary",
+            application_icon=APP_ID,
             version=__version__,
             comments="Catalogue your books and where they are. Book data from Open Library (openlibrary.org).",
         ).present(self.window)

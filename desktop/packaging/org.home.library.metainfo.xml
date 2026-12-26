@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.home.library</id>
+  <name>Home Library</name>
+  <summary>Catalogue your books and where they are</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <developer id="org.home.library">
+    <name>The Home Library authors</name>
+  </developer>
+  <url type="homepage">https://github.com/apease/library</url>
+  <description>
+    <p>Add books by scanning their barcode with a webcam or photo, by photographing the cover, or by hand.
+    Keep track of where each book is (home, work, ranch, loaned or elsewhere) and sync with the Home Library
+    phone app over your home network.</p>
+  </description>
+  <launchable type="desktop-id">org.home.library.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+</component>

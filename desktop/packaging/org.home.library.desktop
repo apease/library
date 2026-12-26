@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Home Library
+GenericName=Book Catalogue
+Comment=Catalogue your books and where they are
+Exec=library-desktop
+Icon=org.home.library
+Terminal=false
+Categories=Office;Database;
+Keywords=books;library;catalogue;isbn;barcode;
+StartupNotify=true

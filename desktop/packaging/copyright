@@ -1,0 +1,8 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: library-desktop
+Source: https://github.com/apease/library
+
+Files: *
+Copyright: 2026 The Home Library authors
+License: none-chosen
+ No license has been chosen yet; all rights are reserved by the authors.

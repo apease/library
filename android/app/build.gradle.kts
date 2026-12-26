@@ -18,10 +18,40 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing reads ~/.gradle/gradle.properties (see scripts/create-release-key.sh); nothing secret is in the repo.
+    // -Plibrary.signWithDebugKey=true signs a release build with the debug key, for testing the shrunk build only.
+    val releaseStore = providers.gradleProperty("library.release.storeFile").orNull
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = providers.gradleProperty("library.release.storePassword").get()
+                keyAlias = providers.gradleProperty("library.release.keyAlias").getOrElse("home-library")
+                keyPassword = providers.gradleProperty("library.release.keyPassword").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = when {
+                releaseStore != null -> signingConfigs.getByName("release")
+                providers.gradleProperty("library.signWithDebugKey").isPresent -> signingConfigs.getByName("debug")
+                else -> null
+            }
+        }
+    }
+
+    // One APK per processor family (most phones need arm64-v8a) plus a larger universal APK that runs anywhere.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
         }
     }
     compileOptions {

@@ -17,10 +17,13 @@ jobs:
           distribution: temurin
           java-version: "21"
       - run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      # The shrunk release build is checked here but signed only with the debug key; real releases are signed locally.
+      - run: ./gradlew --no-daemon assembleRelease -Plibrary.signWithDebugKey=true
       - uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: app-debug-apks
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
   desktop:
     runs-on: ubuntu-24.04
@@ -35,3 +38,26 @@ jobs:
           gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good
           python3-pil python3-pyzbar python3-qrcode libtesseract5 tesseract-ocr-eng fonts-dejavu-core python3-pytest
       - run: /usr/bin/python3 -m pytest -q -rs
+      - run: sudo apt-get install -y --no-install-recommends lintian desktop-file-utils appstream
+      - run: packaging/build-deb.sh
+      - run: lintian --fail-on error --no-tag-display-limit dist/*.deb
+      - run: desktop-file-validate packaging/org.home.library.desktop
+      - run: appstreamcli validate --no-net packaging/org.home.library.metainfo.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: library-desktop-deb
+          path: desktop/dist/*.deb
+          if-no-files-found: error
+
+  deb-install:
+    # A fresh runner, so apt must pull every dependency the package declares.
+    needs: desktop
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: library-desktop-deb
+      - run: sudo apt-get update && sudo apt-get install -y ./library-desktop_*_all.deb
+      - run: cd /tmp && library-desktop-sync --help && python3 -c "import library_desktop.ui.application"
+      - run: test -f /usr/share/applications/org.home.library.desktop && test -f /usr/share/icons/hicolor/scalable/apps/org.home.library.svg
+      - run: sudo apt-get remove -y library-desktop && test ! -e /usr/lib/python3/dist-packages/library_desktop

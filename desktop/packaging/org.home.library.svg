@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 108 108">
+  <!-- Same design as the Android launcher icon: three books on a shelf. -->
+  <rect x="6" y="6" width="96" height="96" rx="22" fill="#2E5E4E"/>
+  <path fill="#F4E9D8" d="M34,36h10v38h-10z"/>
+  <path fill="#E0B44C" d="M46,32h10v42h-10z"/>
+  <path fill="#F4E9D8" d="M58.5,38.2l9.7,-2.6l9.8,36.7l-9.7,2.6z"/>
+  <path fill="#F4E9D8" d="M30,75h48v3h-48z"/>
+  <path fill="#2E5E4E" d="M36,42h6v2h-6zM48,38h6v2h-6z"/>
+</svg>
