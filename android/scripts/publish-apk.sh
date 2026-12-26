@@ -32,4 +32,4 @@ fi
 git commit -q -m "build: publish android apk $version" -m "Written with the help of a Frontier model LLM." -- bin/home-library.apk
 git push -q
 echo "Pushed bin/home-library.apk ($version)."
-echo "Download on the phone (signed in to GitHub): https://github.com/apease/library/raw/main/bin/home-library.apk"
+echo "Download on the phone: https://raw.githubusercontent.com/apease/library/main/bin/home-library.apk"

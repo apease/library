@@ -109,8 +109,8 @@ android/scripts/publish-apk.sh
 
 builds the release APK, refuses to continue if it is signed with the debug
 key, copies the arm64 APK to `bin/home-library.apk`, and commits and pushes
-only that file. Phones signed in to GitHub can then download it from
-`https://github.com/apease/library/raw/main/bin/home-library.apk`. Each
+only that file. Phones can then download it from
+`https://raw.githubusercontent.com/apease/library/main/bin/home-library.apk`. Each
 publish adds about 20 MB to the repository history; bump `versionCode` and
 `versionName` in `app/build.gradle.kts` for each release.
 

@@ -4,10 +4,9 @@
 (arm64-v8a, which suits nearly all current phones), published with
 `android/scripts/publish-apk.sh`.
 
-To install it, open this link on the phone while signed in to GitHub
-(the repository is private):
+To install it, open this link in the phone's browser:
 
-https://github.com/apease/library/raw/main/bin/home-library.apk
+https://raw.githubusercontent.com/apease/library/main/bin/home-library.apk
 
 then open the downloaded file and allow installing from your browser
 when Android asks. See the [user manual](../docs/user-manual.md#11-android-phone-android-80-or-later)
