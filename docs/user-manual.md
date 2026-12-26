@@ -28,12 +28,16 @@ Appendix: [acceptance checklist](#appendix-acceptance-checklist)
 
 You install the app from an APK file rather than from the Play Store.
 
-1. Copy the APK to the phone (USB cable, email to yourself, or a cloud
-   folder). Most phones need **`app-arm64-v8a-release.apk`**; if that one
+1. Get the APK onto the phone. The simplest way is to open
+   <https://github.com/apease/library/raw/main/bin/home-library.apk> in the
+   phone's browser while signed in to GitHub, which downloads the latest
+   published build. Or copy a file you built (USB cable, email to
+   yourself, or a cloud folder). Most phones need **`app-arm64-v8a-release.apk`**; if that one
    will not install, use **`app-universal-release.apk`**, which runs on
    any phone.
-2. Open the file on the phone. Android asks to allow installing apps from
-   that source (for example your file manager); allow it for this install.
+2. Open the file on the phone (from the browser's downloads or the Files
+   app). Android asks to allow installing apps from that source (for
+   example the browser or file manager); allow it.
 3. Tap **Install**, then **Open**.
 4. The first time you scan, allow the app to use the camera.
 

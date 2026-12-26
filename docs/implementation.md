@@ -34,7 +34,7 @@ library/
       ui/                     list/, edit/, scan/, cover/, settings/, sync/, exchange/, common/, theme/
     app/src/test/             JVM and Robolectric tests (no device needed)
     app/schemas/              exported Room schema, for future migrations
-    scripts/create-release-key.sh
+    scripts/create-release-key.sh, publish-apk.sh
   desktop/                    Python package library_desktop
     library_desktop/
       app.py                  entry point
@@ -49,6 +49,7 @@ library/
     tools/screenshots.py      renders the manual's desktop screenshots offscreen
     packaging/                .desktop file, icon, AppStream metadata, man pages,
                               Debian copyright and changelog, build-deb.sh, test-deb-in-docker.sh
+  bin/home-library.apk        latest published Android build (see 2.4)
   .github/workflows/ci.yml
 ```
 
@@ -100,7 +101,20 @@ put in `~/.gradle/gradle.properties` (`library.release.storeFile`,
 passwords: every update must be signed with the same key or phones will
 refuse to install it over the existing app.
 
-### 2.4 Running on an emulator
+### 2.4 Publishing the APK for download
+
+```bash
+android/scripts/publish-apk.sh
+```
+
+builds the release APK, refuses to continue if it is signed with the debug
+key, copies the arm64 APK to `bin/home-library.apk`, and commits and pushes
+only that file. Phones signed in to GitHub can then download it from
+`https://github.com/apease/library/raw/main/bin/home-library.apk`. Each
+publish adds about 20 MB to the repository history; bump `versionCode` and
+`versionName` in `app/build.gradle.kts` for each release.
+
+### 2.5 Running on an emulator
 
 ```bash
 ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/Android/Sdk "emulator" "system-images;android-35;default;x86_64"
