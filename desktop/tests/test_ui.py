@@ -293,3 +293,19 @@ def test_phones_page_pairs_syncs_and_refreshes_the_list(window, ctx, tmp_path):
         assert not sync.running and not ctx.settings.load().sync_enabled
     finally:
         sync.shutdown()
+
+
+def test_import_result_dialog_and_file_handling(window, ctx, tmp_path):
+    from library_desktop.ui.exchange_actions import run_import, show_import_result
+
+    csv_file = tmp_path / "books.csv"
+    csv_file.write_text("title,location\nDune,work\nBad,garage\n", encoding="utf-8")
+    report = run_import(ctx, csv_file)
+    assert (report.added, len(report.errors)) == (1, 1)
+    refreshed = []
+    show_import_result(window, report, lambda r: (refreshed.append(r), window.refresh()))
+    assert refreshed and rows(window) == ["Dune"]
+    (tmp_path / "x.json").write_text("[]", encoding="utf-8")
+    assert run_import(ctx, tmp_path / "x.json") == "That file isn't a Home Library JSON export."
+    (tmp_path / "bad.csv").write_bytes(b"\xff\xfe\x00")
+    assert run_import(ctx, tmp_path / "bad.csv").startswith("Couldn't read bad.csv")

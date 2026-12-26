@@ -20,6 +20,7 @@ import org.home.library.ui.scan.ScanScreen
 import org.home.library.ui.scan.ScanViewModel
 import org.home.library.ui.settings.SettingsScreen
 import org.home.library.ui.settings.SettingsViewModel
+import org.home.library.ui.exchange.ExchangeViewModel
 import org.home.library.sync.SyncClient
 import org.home.library.ui.sync.PairScreen
 import org.home.library.ui.sync.SyncViewModel
@@ -107,6 +108,7 @@ fun LibraryNavHost(app: LibraryApp, nav: NavHostController = rememberNavControll
             SettingsScreen(
                 viewModel = viewModel { SettingsViewModel(app.settings) },
                 sync = viewModel { syncViewModel(app) },
+                exchange = viewModel { ExchangeViewModel(app.books, app.settings, app::readText, app::writeText) },
                 onPair = { nav.navigate(Routes.PAIR) },
                 onBack = { nav.popBackStack() },
             )

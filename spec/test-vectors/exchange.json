@@ -1,0 +1,399 @@
+{
+ "description": "Import and export (docs/exchange.md). Library records are merged over `defaults`. `now` is the clock and `device_id` the editor for local edits. Export cases give the exact CSV text, and the JSON export's `books` in order. Import cases give the file text, the default location from settings, and the expected counts, errors, and the non-deleted books afterwards in title order (only the listed fields are compared; `id` is compared when given). A whole-file failure is `file_error` instead.",
+ "defaults": {
+  "subtitle": null,
+  "authors": [],
+  "publisher": "",
+  "published_year": null,
+  "isbn13": null,
+  "isbn10": null,
+  "upc": null,
+  "page_count": null,
+  "cover_url": null,
+  "location": "home",
+  "location_detail": null,
+  "notes": null,
+  "source": "manual",
+  "created_at": 1000,
+  "updated_at": 1000,
+  "updated_by": "desk",
+  "deleted": false
+ },
+ "library": [
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "title": "Introduction to Algorithms",
+   "authors": [
+    "Thomas H. Cormen",
+    "Charles E. Leiserson"
+   ],
+   "publisher": "The MIT Press",
+   "published_year": 2009,
+   "isbn13": "9780262033848",
+   "isbn10": "0262033844",
+   "page_count": 1292,
+   "location": "loaned",
+   "location_detail": "Alice, until June",
+   "source": "openlibrary"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000002",
+   "title": "Emma",
+   "authors": [
+    "Jane Austen"
+   ],
+   "publisher": "Penguin",
+   "notes": "Gift from \"Grandma\"\nSecond line"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000003",
+   "title": "Dune",
+   "subtitle": "Deluxe, Illustrated",
+   "upc": "070999602004",
+   "location": "other",
+   "location_detail": "Storage unit 14"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000004",
+   "title": "Gone",
+   "deleted": true,
+   "updated_at": 900
+  }
+ ],
+ "now": 5000,
+ "device_id": "importer",
+ "export": {
+  "csv": "id,title,subtitle,authors,publisher,published_year,isbn13,isbn10,upc,page_count,location,location_detail,notes,cover_url\r\n00000000-0000-4000-8000-000000000003,Dune,\"Deluxe, Illustrated\",,,,,,070999602004,,other,Storage unit 14,,\r\n00000000-0000-4000-8000-000000000002,Emma,,Jane Austen,Penguin,,,,,,home,,\"Gift from \"\"Grandma\"\"\nSecond line\",\r\n00000000-0000-4000-8000-000000000001,Introduction to Algorithms,,Thomas H. Cormen; Charles E. Leiserson,The MIT Press,2009,9780262033848,0262033844,,1292,loaned,\"Alice, until June\",,\r\n",
+  "json_books": [
+   "00000000-0000-4000-8000-000000000003",
+   "00000000-0000-4000-8000-000000000002",
+   "00000000-0000-4000-8000-000000000001"
+  ]
+ },
+ "import_csv": [
+  {
+   "name": "spreadsheet edits, additions and per-row errors",
+   "default_location": "ranch",
+   "default_location_detail": null,
+   "text": "Title,Authors,Location,Location Detail,ISBN13,id,Shelf\nEmma,Jane Austen,Work,,,00000000-0000-4000-8000-000000000002,3\nNew Book,Some One,,,,,\nLoaned Book,X,loaned,,,,\nBad Isbn,Y,home,,9780262033849,,\nShelf Book,Z,garage,,,,\n,Nobody,home,,,,\nDune,,other,Storage unit 14,,00000000-0000-4000-8000-000000000003,\nIntroduction to Algorithms,Thomas H. Cormen; Charles E. Leiserson,loaned,\"Alice, until June\",978-0-262-03384-8,00000000-0000-4000-8000-000000000001,\n,,,,,,\nMixed Case,  A ;B ,HOME,,0-14-044913-2,,\n",
+   "expected": {
+    "added": 2,
+    "updated": 1,
+    "unchanged": 2,
+    "errors": [
+     {
+      "row": 4,
+      "reason": "missing_location_detail"
+     },
+     {
+      "row": 5,
+      "reason": "invalid_isbn"
+     },
+     {
+      "row": 6,
+      "reason": "invalid_location"
+     },
+     {
+      "row": 7,
+      "reason": "missing_title"
+     }
+    ],
+    "books_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "Dune",
+      "location": "other",
+      "location_detail": "Storage unit 14",
+      "authors": [],
+      "isbn13": null,
+      "publisher": "",
+      "updated_at": 1000
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Emma",
+      "location": "work",
+      "location_detail": null,
+      "authors": [
+       "Jane Austen"
+      ],
+      "isbn13": null,
+      "publisher": "Penguin",
+      "updated_at": 5000,
+      "notes": "Gift from \"Grandma\"\nSecond line"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Introduction to Algorithms",
+      "location": "loaned",
+      "location_detail": "Alice, until June",
+      "authors": [
+       "Thomas H. Cormen",
+       "Charles E. Leiserson"
+      ],
+      "isbn13": "9780262033848",
+      "isbn10": "0262033844",
+      "updated_at": 1000
+     },
+     {
+      "title": "Mixed Case",
+      "location": "home",
+      "location_detail": null,
+      "authors": [
+       "A",
+       "B"
+      ],
+      "isbn13": "9780140449136",
+      "isbn10": "0140449132",
+      "publisher": "",
+      "source": "manual",
+      "updated_at": 5000,
+      "updated_by": "importer"
+     },
+     {
+      "title": "New Book",
+      "location": "ranch",
+      "location_detail": null,
+      "authors": [
+       "Some One"
+      ],
+      "isbn13": null,
+      "source": "manual",
+      "updated_at": 5000
+     }
+    ]
+   }
+  },
+  {
+   "name": "ids: kept for new rows, invalid, duplicated, and undeleting",
+   "default_location": "other",
+   "default_location_detail": "Attic",
+   "text": "id,title\r\n00000000-0000-4000-8000-000000000099,Ghost Book\r\nnot-a-uuid,Thing\r\n00000000-0000-4000-8000-000000000099,Ghost Again\r\n00000000-0000-4000-8000-000000000004,Gone Again\r\n",
+   "expected": {
+    "added": 1,
+    "updated": 1,
+    "unchanged": 0,
+    "errors": [
+     {
+      "row": 3,
+      "reason": "invalid_id"
+     },
+     {
+      "row": 4,
+      "reason": "duplicate_id"
+     }
+    ],
+    "books_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "Dune"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Emma"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000099",
+      "title": "Ghost Book",
+      "location": "other",
+      "location_detail": "Attic"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "title": "Gone Again",
+      "location": "home",
+      "updated_at": 5000
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Introduction to Algorithms"
+     }
+    ]
+   }
+  },
+  {
+   "name": "byte-order mark and quoted line breaks",
+   "default_location": "work",
+   "default_location_detail": null,
+   "text": "\ufefftitle,notes,page_count,published_year\r\n\"Notes Book\",\"line one\r\nline two\",320,\r\nBad Pages,,many,\r\n",
+   "expected": {
+    "added": 1,
+    "updated": 0,
+    "unchanged": 0,
+    "errors": [
+     {
+      "row": 3,
+      "reason": "invalid_number"
+     }
+    ],
+    "books_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "Dune"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Emma"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Introduction to Algorithms"
+     },
+     {
+      "title": "Notes Book",
+      "location": "work",
+      "notes": "line one\r\nline two",
+      "page_count": 320,
+      "published_year": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "empty location uses the default location and its detail",
+   "default_location": "other",
+   "default_location_detail": "Attic",
+   "text": "title,location,location_detail\nAttic Book,,\nGarage Book,,Garage\nHome Book,home,\n",
+   "expected": {
+    "added": 3,
+    "updated": 0,
+    "unchanged": 0,
+    "errors": [],
+    "books_after": [
+     {
+      "title": "Attic Book",
+      "location": "other",
+      "location_detail": "Attic"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "Dune"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Emma"
+     },
+     {
+      "title": "Garage Book",
+      "location": "other",
+      "location_detail": "Garage"
+     },
+     {
+      "title": "Home Book",
+      "location": "home",
+      "location_detail": null
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Introduction to Algorithms"
+     }
+    ]
+   }
+  },
+  {
+   "name": "exported file re-imported changes nothing",
+   "default_location": "home",
+   "default_location_detail": null,
+   "text": "id,title,subtitle,authors,publisher,published_year,isbn13,isbn10,upc,page_count,location,location_detail,notes,cover_url\r\n00000000-0000-4000-8000-000000000003,Dune,\"Deluxe, Illustrated\",,,,,,070999602004,,other,Storage unit 14,,\r\n00000000-0000-4000-8000-000000000002,Emma,,Jane Austen,Penguin,,,,,,home,,\"Gift from \"\"Grandma\"\"\nSecond line\",\r\n00000000-0000-4000-8000-000000000001,Introduction to Algorithms,,Thomas H. Cormen; Charles E. Leiserson,The MIT Press,2009,9780262033848,0262033844,,1292,loaned,\"Alice, until June\",,\r\n",
+   "expected": {
+    "added": 0,
+    "updated": 0,
+    "unchanged": 3,
+    "errors": [],
+    "books_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "Dune",
+      "updated_at": 1000
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Emma",
+      "updated_at": 1000
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Introduction to Algorithms",
+      "updated_at": 1000
+     }
+    ]
+   }
+  },
+  {
+   "name": "no title column",
+   "default_location": "home",
+   "default_location_detail": null,
+   "text": "id,name\r\n,Dune\r\n",
+   "file_error": "missing_title_column"
+  },
+  {
+   "name": "unterminated quote",
+   "default_location": "home",
+   "default_location_detail": null,
+   "text": "title\r\n\"Dune\r\n",
+   "file_error": "malformed_csv"
+  }
+ ],
+ "import_json": [
+  {
+   "name": "newer, equal, older, new and invalid records",
+   "text": "{\"format\": \"home-library\", \"version\": 1, \"exported_at\": 4000, \"books\": [{\"subtitle\": null, \"authors\": [\"Jane Austen\"], \"publisher\": \"Penguin\", \"published_year\": null, \"isbn13\": null, \"isbn10\": null, \"upc\": null, \"page_count\": null, \"cover_url\": null, \"location\": \"work\", \"location_detail\": null, \"notes\": \"Gift from \\\"Grandma\\\"\\nSecond line\", \"source\": \"manual\", \"created_at\": 1000, \"updated_at\": 3000, \"updated_by\": \"phone-1\", \"deleted\": false, \"id\": \"00000000-0000-4000-8000-000000000002\", \"title\": \"Emma\"}, {\"subtitle\": null, \"authors\": [\"Thomas H. Cormen\", \"Charles E. Leiserson\"], \"publisher\": \"The MIT Press\", \"published_year\": 2009, \"isbn13\": \"9780262033848\", \"isbn10\": \"0262033844\", \"upc\": null, \"page_count\": 1292, \"cover_url\": null, \"location\": \"loaned\", \"location_detail\": \"Alice, until June\", \"notes\": null, \"source\": \"openlibrary\", \"created_at\": 1000, \"updated_at\": 1000, \"updated_by\": \"desk\", \"deleted\": false, \"id\": \"00000000-0000-4000-8000-000000000001\", \"title\": \"Introduction to Algorithms\"}, {\"subtitle\": null, \"authors\": [\"R. Estored\"], \"publisher\": \"\", \"published_year\": null, \"isbn13\": null, \"isbn10\": null, \"upc\": null, \"page_count\": null, \"cover_url\": null, \"location\": \"home\", \"location_detail\": null, \"notes\": null, \"source\": \"manual\", \"created_at\": 2000, \"updated_at\": 2500, \"updated_by\": \"phone-1\", \"deleted\": false, \"id\": \"00000000-0000-4000-8000-000000000005\", \"title\": \"Restored Book\"}, {\"subtitle\": \"Deluxe, Illustrated\", \"authors\": [], \"publisher\": \"\", \"published_year\": null, \"isbn13\": null, \"isbn10\": null, \"upc\": \"070999602004\", \"page_count\": null, \"cover_url\": null, \"location\": \"home\", \"location_detail\": null, \"notes\": null, \"source\": \"manual\", \"created_at\": 1000, \"updated_at\": 500, \"updated_by\": \"desk\", \"deleted\": false, \"id\": \"00000000-0000-4000-8000-000000000003\", \"title\": \"Dune\"}, {\"subtitle\": null, \"authors\": [], \"publisher\": \"\", \"published_year\": null, \"isbn13\": null, \"isbn10\": null, \"upc\": null, \"page_count\": null, \"cover_url\": null, \"location\": \"home\", \"location_detail\": null, \"notes\": null, \"source\": \"manual\", \"created_at\": 1000, \"updated_at\": 2500, \"updated_by\": \"desk\", \"deleted\": false, \"id\": \"00000000-0000-4000-8000-000000000006\", \"title\": \"   \"}]}",
+   "expected": {
+    "added": 1,
+    "updated": 1,
+    "unchanged": 2,
+    "errors": [
+     {
+      "index": 4,
+      "reason": "missing_title"
+     }
+    ],
+    "books_after": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "Dune",
+      "location": "other",
+      "updated_at": 1000
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Emma",
+      "location": "work",
+      "updated_at": 3000,
+      "updated_by": "phone-1"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Introduction to Algorithms",
+      "updated_at": 1000
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "title": "Restored Book",
+      "authors": [
+       "R. Estored"
+      ],
+      "updated_at": 2500,
+      "created_at": 2000,
+      "updated_by": "phone-1"
+     }
+    ]
+   }
+  },
+  {
+   "name": "not an export",
+   "text": "{\"books\": []}",
+   "file_error": "not_a_library_export"
+  },
+  {
+   "name": "not JSON at all",
+   "text": "id,title\n",
+   "file_error": "not_a_library_export"
+  },
+  {
+   "name": "future version",
+   "text": "{\"format\": \"home-library\", \"version\": 2, \"books\": []}",
+   "file_error": "unsupported_version"
+  }
+ ]
+}

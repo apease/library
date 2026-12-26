@@ -31,12 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.home.library.BuildConfig
 import org.home.library.ui.common.LocationPicker
+import org.home.library.ui.exchange.ExchangeSection
+import org.home.library.ui.exchange.ExchangeViewModel
 import org.home.library.ui.sync.SyncSection
 import org.home.library.ui.sync.SyncViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, sync: SyncViewModel, onPair: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(viewModel: SettingsViewModel, sync: SyncViewModel, exchange: ExchangeViewModel, onPair: () -> Unit, onBack: () -> Unit) {
     val settings by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
@@ -79,6 +81,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, sync: SyncViewModel, onPair: ()
             }
             HorizontalDivider()
             SyncSection(sync, onPair)
+            HorizontalDivider()
+            ExchangeSection(exchange)
             HorizontalDivider()
             Text("About", style = MaterialTheme.typography.titleMedium)
             Text("Home Library ${BuildConfig.VERSION_NAME}. Book data from Open Library (openlibrary.org).", style = MaterialTheme.typography.bodyMedium)

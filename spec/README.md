@@ -17,12 +17,14 @@ the two implementations cannot drift apart.
 | `test-vectors/lookup-merge.json` | Merging ISBN results from two providers |
 | `test-vectors/cover-query.json` | Cleaning cover OCR lines and building the searches |
 | `test-vectors/ranking.json` | Ranking cover-search candidates against the cover text |
+| `test-vectors/exchange.json` | CSV and JSON export (byte-exact CSV) and import |
 | `fixtures/openlibrary/` | Recorded Open Library responses |
 | `fixtures/googlebooks/` | Synthetic Google Books responses (see `SYNTHETIC.md` there) |
 
 The rules behind the vectors are in
-[docs/sync-protocol.md](../docs/sync-protocol.md) and
-[docs/lookup.md](../docs/lookup.md). Each vector file has a
+[docs/sync-protocol.md](../docs/sync-protocol.md),
+[docs/lookup.md](../docs/lookup.md) and
+[docs/exchange.md](../docs/exchange.md). Each vector file has a
 `description` saying how to run its cases.
 
 ## Fixtures

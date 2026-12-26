@@ -11,6 +11,7 @@ from .context import AppContext
 from .cover_dialog import CoverDialog
 from .covers import CoverCache
 from .edit_dialog import EditDialog
+from .exchange_actions import export_library, import_library
 from .scan_dialog import ScanDialog
 
 _FILTERS = [None, *Location]
@@ -28,6 +29,9 @@ class MainWindow(Adw.ApplicationWindow):
         add_menu.append("Enter by Hand", "win.add-manual")
         main_menu = Gio.Menu()
         main_menu.append("Retry Pending Lookups", "win.retry-pending")
+        main_menu.append("Import...", "win.import")
+        main_menu.append("Export as CSV...", "win.export-csv")
+        main_menu.append("Export as JSON (Full Backup)...", "win.export-json")
         main_menu.append("Preferences", "app.preferences")
         main_menu.append("About Home Library", "app.about")
 
@@ -76,6 +80,9 @@ class MainWindow(Adw.ApplicationWindow):
             ("add-manual", lambda *_: self.open_draft(None)),
             ("retry-pending", lambda *_: self.retry_pending()),
             ("find", lambda *_: self.search.grab_focus()),
+            ("import", lambda *_: import_library(self, self.ctx, lambda _r: self.refresh())),
+            ("export-csv", lambda *_: export_library(self, self.ctx, "csv", self.toast)),
+            ("export-json", lambda *_: export_library(self, self.ctx, "json", self.toast)),
         ):
             action = Gio.SimpleAction(name=name)
             action.connect("activate", handler)
@@ -84,6 +91,9 @@ class MainWindow(Adw.ApplicationWindow):
         app.set_accels_for_action("win.add-barcode", ["<Control>b"])
         app.set_accels_for_action("win.find", ["<Control>f"])
         self.refresh()
+
+    def toast(self, text: str) -> None:
+        self.toasts.add_toast(Adw.Toast(title=text))
 
     def refresh(self) -> None:
         location = _FILTERS[self.filter.get_selected()]

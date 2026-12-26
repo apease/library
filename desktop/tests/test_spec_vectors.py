@@ -26,8 +26,9 @@ def test_vector_files_present():
 def test_vector_file_shape(path):
     data = json.loads(path.read_text(encoding="ascii"))
     assert data["description"]
-    assert data["cases"]
-    names = [(c.get("name"), c.get("input"), c.get("format"), c.get("raw")) for c in data["cases"]]
+    cases = data.get("cases") or data.get("import_csv", []) + data.get("import_json", [])
+    assert cases
+    names = [(c.get("name"), c.get("input"), c.get("format"), c.get("raw")) for c in cases]
     assert len(names) == len(set(names)), "case names must be unique"
 
 

@@ -12,6 +12,7 @@ from typing import Callable, Iterator
 from .book import Book, BookDraft, BookSource
 from .location import Location
 from .validation import RejectReason, validate
+from .version import compare_versions
 
 _COLUMNS = (
     "id", "title", "subtitle", "authors", "publisher", "published_year", "isbn13", "isbn10",
@@ -123,10 +124,11 @@ class BookRepository:
 
     # Local edits
 
-    def add(self, draft: BookDraft) -> Book:
+    def add(self, draft: BookDraft, book_id: str | None = None) -> Book:
+        """Add a new book; ``book_id`` keeps an id from an imported file."""
         now = self._clock()
         book = Book(
-            id=str(uuid.uuid4()),
+            id=book_id or str(uuid.uuid4()),
             title=draft.title.strip(),
             subtitle=_clean(draft.subtitle),
             authors=tuple(a.strip() for a in draft.authors if a.strip()),
@@ -147,8 +149,11 @@ class BookRepository:
         )
         return self._save(book)
 
-    def update(self, edited: Book) -> Book:
-        """Save user edits to an existing book; identity, creation and sync fields are ignored."""
+    def update(self, edited: Book, undelete: bool = False) -> Book:
+        """Save user edits to an existing book; identity, creation and sync fields are ignored.
+
+        ``undelete`` also brings back a deleted book (used when an imported row names it).
+        """
         with self.transaction():
             current = self.get(edited.id, include_deleted=True)
             if current is None:
@@ -158,7 +163,7 @@ class BookRepository:
                     created_at=current.created_at,
                     updated_at=self._next_timestamp(current),
                     updated_by=self._device_id,
-                    deleted=current.deleted,
+                    deleted=current.deleted and not undelete,
                 )
             )
 
@@ -176,6 +181,21 @@ class BookRepository:
                 )
             )
             return True
+
+    def import_version(self, book: Book) -> str:
+        """Store a backed-up version unless the library already has it or a newer one.
+
+        Returns ``added``, ``updated`` or ``unchanged`` (docs/exchange.md section 1).
+        """
+        with self.transaction():
+            current = self.get(book.id, include_deleted=True)
+            if current is None:
+                self.store(book)
+                return "added"
+            if compare_versions(book.updated_at, book.updated_by, current.updated_at, current.updated_by) > 0:
+                self.store(book)
+                return "updated"
+            return "unchanged"
 
     # Low-level write used by local edits and sync merge
 
