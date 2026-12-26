@@ -4,6 +4,7 @@
   <name>Home Library</name>
   <summary>Catalogue your books and where they are</summary>
   <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
   <developer id="org.home.library">
     <name>The Home Library authors</name>
   </developer>

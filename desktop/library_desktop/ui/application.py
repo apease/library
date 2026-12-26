@@ -60,4 +60,6 @@ class LibraryApplication(Adw.Application):
             application_icon=APP_ID,
             version=__version__,
             comments="Catalogue your books and where they are. Book data from Open Library (openlibrary.org).",
+            license_type=Gtk.License.MIT_X11,
+            copyright="Copyright 2026 The Home Library authors",
         ).present(self.window)

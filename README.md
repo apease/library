@@ -9,3 +9,5 @@ ranch, loaned, other). Two applications share one data model:
   as the sync hub for the phone.
 
 Status: planning. See [docs/development-plan.md](docs/development-plan.md).
+
+Licensed under the [MIT License](LICENSE).

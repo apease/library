@@ -1,0 +1,27 @@
+.TH LIBRARY-DESKTOP 1 "December 2026" "library-desktop 0.1.0" "User Commands"
+.SH NAME
+library-desktop \- catalogue your books and where they are
+.SH SYNOPSIS
+.B library-desktop
+.SH DESCRIPTION
+Opens the Home Library window. Add books by scanning their barcode with a
+webcam or photo, by photographing the cover, or by hand; record where each
+book is (home, work, ranch, loaned or other); import and export CSV and
+JSON; and sync with the Home Library Android app (Preferences, Phones).
+.SH ENVIRONMENT
+.TP
+.B LIBRARY_CAMERA
+A camera device such as
+.IR /dev/video2 ,
+or
+.B off
+to never open a camera.
+.SH FILES
+.TP
+.I ~/.local/share/library/library.db
+The library.
+.TP
+.I ~/.config/library/settings.json
+Settings.
+.SH SEE ALSO
+.BR library-desktop-sync (1)

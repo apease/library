@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -146,6 +147,10 @@ def test_http_round_trip_and_change_notification(tmp_path):
         }
         status, reply = _call(f"{base}/sync", request, token)
         assert status == 200 and reply["accepted"] == [book["id"]] and reply["next_seq"] == 1
+        # The server notifies after sending its reply, so the notification may land a moment later.
+        deadline = time.monotonic() + 5
+        while not changes and time.monotonic() < deadline:
+            time.sleep(0.01)
         assert changes == [1]
         assert _call(f"{base}/sync", request, "wrong")[0] == 401
         assert _call(f"{base}/nothing")[0] == 404

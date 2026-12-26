@@ -85,7 +85,11 @@ fun SettingsScreen(viewModel: SettingsViewModel, sync: SyncViewModel, exchange: 
             ExchangeSection(exchange)
             HorizontalDivider()
             Text("About", style = MaterialTheme.typography.titleMedium)
-            Text("Home Library ${BuildConfig.VERSION_NAME}. Book data from Open Library (openlibrary.org).", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Home Library ${BuildConfig.VERSION_NAME}. MIT License, copyright 2026 The Home Library authors. " +
+                    "Book data from Open Library (openlibrary.org).",
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }

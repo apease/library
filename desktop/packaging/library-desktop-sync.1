@@ -1,0 +1,35 @@
+.TH LIBRARY-DESKTOP-SYNC 1 "December 2026" "library-desktop 0.1.0" "User Commands"
+.SH NAME
+library-desktop-sync \- serve the Home Library to phones without the desktop window
+.SH SYNOPSIS
+.B library-desktop-sync
+.RB [ \-\-db
+.IR path ]
+.RB [ \-\-host
+.IR address ]
+.RB [ \-\-port
+.IR n ]
+.RB [ \-\-pair
+.IR label ]...
+.SH DESCRIPTION
+Runs the sync server phones talk to, for the same library the desktop app
+uses. Each
+.B \-\-pair
+creates a pairing code for a new phone and prints it. Do not run it while
+the desktop app's own sync server is on.
+.SH OPTIONS
+.TP
+.BI \-\-db " path"
+Library database (default
+.IR ~/.local/share/library/library.db ).
+.TP
+.BI \-\-host " address"
+Address to listen on (default 0.0.0.0, all interfaces).
+.TP
+.BI \-\-port " n"
+Port (default 8765; 0 picks a free one).
+.TP
+.BI \-\-pair " label"
+Pair a new phone and print its pairing text; may be repeated.
+.SH SEE ALSO
+.BR library-desktop (1)

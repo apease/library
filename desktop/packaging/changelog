@@ -1,0 +1,6 @@
+library-desktop (0.1.0) noble; urgency=medium
+
+  * First release: book catalogue with barcode and cover lookup, locations
+    with loan details, CSV/JSON import and export, and phone sync.
+
+ -- Home Library <apease@users.noreply.github.com>  Fri, 25 Dec 2026 12:00:00 -0800
