@@ -3,6 +3,7 @@ package org.home.library.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,9 @@ data class SyncState(
     val sinceSeq: Long = 0,
     val lastSyncAt: Long? = null,
     val lastMessage: String? = null,
+    /** Changes sent and received by the last successful sync (null before the first one). */
+    val lastSent: Int? = null,
+    val lastReceived: Int? = null,
 ) {
     val paired: Boolean get() = baseUrl != null && token != null && serverId != null
 }
@@ -61,7 +65,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     val sync: Flow<SyncState> = store.data.map { p ->
-        SyncState(p[SYNC_URL], p[SYNC_TOKEN], p[SYNC_SERVER_ID], p[SYNC_SERVER_NAME], p[SYNC_SINCE] ?: 0, p[SYNC_LAST_AT], p[SYNC_MESSAGE])
+        SyncState(
+            p[SYNC_URL], p[SYNC_TOKEN], p[SYNC_SERVER_ID], p[SYNC_SERVER_NAME], p[SYNC_SINCE] ?: 0, p[SYNC_LAST_AT], p[SYNC_MESSAGE],
+            p[SYNC_LAST_SENT], p[SYNC_LAST_RECEIVED],
+        )
     }
 
     suspend fun pair(baseUrl: String, token: String, serverId: String, serverName: String?) {
@@ -79,6 +86,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun unpair() {
         store.edit { p ->
             listOf(SYNC_URL, SYNC_TOKEN, SYNC_SERVER_ID, SYNC_SERVER_NAME, SYNC_MESSAGE).forEach { p.remove(it) }
+            p.remove(SYNC_LAST_SENT)
+            p.remove(SYNC_LAST_RECEIVED)
             p.remove(SYNC_LAST_AT)
             p.remove(SYNC_SINCE)
         }
@@ -88,11 +97,16 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[SYNC_SINCE] = seq }
     }
 
-    /** Records the outcome of a sync attempt; [at] is set only for successful ones. */
-    suspend fun recordSync(message: String?, at: Long?) {
+    /**
+     * Records the outcome of a sync attempt. [at], [sent] and [received] are given only for successful
+     * syncs, so the last success stays visible after a failed attempt.
+     */
+    suspend fun recordSync(message: String?, at: Long?, sent: Int? = null, received: Int? = null) {
         store.edit { p ->
             if (message == null) p.remove(SYNC_MESSAGE) else p[SYNC_MESSAGE] = message
             if (at != null) p[SYNC_LAST_AT] = at
+            if (sent != null) p[SYNC_LAST_SENT] = sent
+            if (received != null) p[SYNC_LAST_RECEIVED] = received
         }
     }
 
@@ -124,5 +138,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val SYNC_SINCE = longPreferencesKey("sync_since_seq")
         val SYNC_LAST_AT = longPreferencesKey("sync_last_at")
         val SYNC_MESSAGE = stringPreferencesKey("sync_message")
+        val SYNC_LAST_SENT = intPreferencesKey("sync_last_sent")
+        val SYNC_LAST_RECEIVED = intPreferencesKey("sync_last_received")
     }
 }

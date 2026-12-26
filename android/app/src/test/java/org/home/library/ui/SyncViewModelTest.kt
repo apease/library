@@ -41,6 +41,8 @@ class SyncViewModelTest {
             assertTrue(d.books.dirty().isEmpty())
             assertEquals(1L, d.settings.sync.first().sinceSeq)
             assertTrue(d.settings.sync.first().lastSyncAt != null)
+            // The first sync's result is saved, so Settings shows it after the pairing screen closes.
+            assertEquals(1, d.settings.sync.first().lastSent)
         }
     }
 

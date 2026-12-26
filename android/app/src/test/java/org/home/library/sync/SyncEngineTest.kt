@@ -73,6 +73,7 @@ class SyncEngineTest {
         assertEquals(3L, d.settings.sync.first().sinceSeq)
         assertTrue(d.books.dirty().isEmpty())
         assertTrue(d.settings.sync.first().lastSyncAt != null)
+        assertEquals(1 to 0, d.settings.sync.first().let { it.lastSent to it.lastReceived })
     }
 
     @Test

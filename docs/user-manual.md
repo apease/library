@@ -207,8 +207,11 @@ be on with Home Library running (or the headless server, section 6.5).
 
 <img src="images/android/settings-sync.png" width="270" alt="Sync status in Settings">
 
-Settings shows the computer it is paired with, when it last synced, and
-how many changes are waiting to be sent. On the computer, **Preferences,
+Settings shows the computer it is paired with, when it last synced and
+what that sync did (for example "sent 1 change", or "nothing new to send
+or receive" when everything was already up to date), and how many changes
+are waiting to be sent. Pairing itself does the first sync, so a book
+scanned before pairing has usually been sent by the time you see this. On the computer, **Preferences,
 Phones** shows each phone and when it last synced; the book list updates
 by itself when a phone sends changes.
 

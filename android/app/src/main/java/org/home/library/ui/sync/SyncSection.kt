@@ -34,11 +34,7 @@ fun SyncSection(viewModel: SyncViewModel, onPair: () -> Unit) {
             Button(onClick = onPair, modifier = Modifier.testTag("pair")) { Text("Pair with computer") }
         } else {
             Text("Paired with ${s.serverName ?: s.baseUrl}", style = MaterialTheme.typography.bodyMedium)
-            Text(
-                (s.lastSyncAt?.let { "Last synced " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) } ?: "Not synced yet") +
-                    if (ui.pending > 0) " - ${ui.pending} change${if (ui.pending == 1) "" else "s"} to send" else "",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(syncStatus(s.lastSyncAt, s.lastSent, s.lastReceived, ui.pending), style = MaterialTheme.typography.bodySmall)
             s.lastMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             ui.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -63,4 +59,24 @@ fun SyncSection(viewModel: SyncViewModel, onPair: () -> Unit) {
             dismissButton = { TextButton(onClick = viewModel::dismissReset) { Text("Not now") } },
         )
     }
+}
+
+/** "Last synced <when>: sent 1 change. 2 changes waiting to send", or "...: nothing new to send or receive". */
+fun syncStatus(lastSyncAt: Long?, sent: Int?, received: Int?, pending: Int): String {
+    fun changes(n: Int) = "$n change${if (n == 1) "" else "s"}"
+    val last = if (lastSyncAt == null) {
+        "Not synced yet"
+    } else {
+        val result = when {
+            sent == null || received == null -> null
+            sent == 0 && received == 0 -> "nothing new to send or receive"
+            else -> listOfNotNull(
+                sent.takeIf { it > 0 }?.let { "sent ${changes(it)}" },
+                received.takeIf { it > 0 }?.let { "received ${changes(it)}" },
+            ).joinToString(", ")
+        }
+        "Last synced " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastSyncAt)) +
+            (result?.let { ": $it" } ?: "")
+    }
+    return if (pending > 0) "$last. ${changes(pending)} waiting to send" else last
 }

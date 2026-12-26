@@ -102,10 +102,10 @@ class SyncViewModel(
             when (outcome) {
                 is SyncOutcome.Done -> it.copy(
                     busy = false,
-                    message = buildList {
-                        add("Synced: sent ${outcome.sent}, received ${outcome.received}")
-                        if (outcome.rejected.isNotEmpty()) add("${outcome.rejected.size} not accepted - check them")
-                    }.joinToString(". "),
+                    // The counts are shown from settings (see SyncSection), so they survive leaving the screen.
+                    message = outcome.rejected.takeIf { r -> r.isNotEmpty() }?.let { r ->
+                        "${r.size} change${if (r.size == 1) " was" else "s were"} not accepted by the computer - check ${if (r.size == 1) "it" else "them"}"
+                    },
                 )
                 is SyncOutcome.ServerChanged -> it.copy(
                     busy = false,

@@ -98,6 +98,8 @@ class SyncEngine(
             is SyncOutcome.Done -> settings.recordSync(
                 if (outcome.clockWarning) "This phone's clock differs from the computer's by more than 5 minutes" else null,
                 clock(),
+                sent = outcome.sent,
+                received = outcome.received,
             )
             SyncOutcome.NotPaired -> Unit
             SyncOutcome.Unauthorized -> settings.recordSync("The computer no longer recognises this phone. Pair it again.", null)
