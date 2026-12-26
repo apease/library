@@ -1,6 +1,6 @@
 # Home Library Filing System - Software Development Plan
 
-Version 1.0 - 2026-12-25 - Status: approved; M0-M8 complete
+Version 1.1 - 2026-12-25 - Status: approved; M0-M9 complete (M9 awaiting review)
 
 ## 1. Purpose and scope
 
@@ -229,7 +229,7 @@ library/
 | M6 | Sync | Desktop server with pairing QR and token store; Android client and WorkManager job; conflict handling | Shared merge vectors pass; end-to-end sync test (desktop server + JVM client) passes; manual phone<->desktop test. Done 2026-12-25: all sync vectors pass on both sides; two-phone end-to-end test against the real desktop server; emulator<->desktop sync checked both ways |
 | M7 | Import/export | CSV and JSON on both ([exchange.md](exchange.md)) | Round-trip tests. Done 2026-12-25: shared vectors incl. byte-exact CSV export pass on both; desktop CSV to phone and phone JSON to desktop checked on the emulator |
 | M8 | Packaging | Signed release APK (R8 shrinking, per-ABI APKs); `.deb` for Ubuntu | APK installs on a device; `.deb` installs on clean 24.04. Done 2026-12-25: R8 release build (arm64 APK 21 MB, was 78 MB debug) works on the emulator incl. lookup and sync; release key is created by the owner with `android/scripts/create-release-key.sh`; `.deb` built by `desktop/packaging/build-deb.sh`, lintian-checked and installed on a fresh runner in CI |
-| M9 | Documentation | Architecture, implementation, user manual (with screenshots) | Reviewed |
+| M9 | Documentation | Architecture, implementation, user manual (with screenshots) | Reviewed. Written 2026-12-25: [architecture.md](architecture.md), [implementation.md](implementation.md), [user-manual.md](user-manual.md); awaiting owner review |
 
 M2-M3 can proceed in parallel on both platforms; M4 and M5 are
 independent once M3 is done; M6 needs M2 on both sides.
