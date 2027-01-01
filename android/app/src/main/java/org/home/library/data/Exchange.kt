@@ -34,7 +34,7 @@ object Exchange {
     const val VERSION = 1
     val COLUMNS = listOf(
         "id", "title", "subtitle", "authors", "publisher", "published_year", "isbn13", "isbn10", "upc",
-        "page_count", "location", "location_detail", "notes", "cover_url",
+        "page_count", "location", "sub_location", "location_detail", "notes", "cover_url",
     )
     private val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     private val json = Json { prettyPrint = true }
@@ -53,7 +53,8 @@ object Exchange {
             val values = mapOf(
                 "id" to b.id, "title" to b.title, "subtitle" to b.subtitle, "authors" to b.authors.joinToString("; "),
                 "publisher" to b.publisher, "published_year" to b.publishedYear, "isbn13" to b.isbn13, "isbn10" to b.isbn10,
-                "upc" to b.upc, "page_count" to b.pageCount, "location" to b.location.code, "location_detail" to b.locationDetail,
+                "upc" to b.upc, "page_count" to b.pageCount, "location" to b.location.code, "sub_location" to b.subLocation,
+                "location_detail" to b.locationDetail,
                 "notes" to b.notes, "cover_url" to b.coverUrl,
             )
             append(COLUMNS.joinToString(",") { cell(values[it]) }).append("\r\n")
@@ -153,7 +154,13 @@ object Exchange {
         return t.toIntOrNull() ?: throw RowError("invalid_number")
     }
 
-    suspend fun importCsv(repo: BookRepository, text: String, defaultLocation: Location, defaultDetail: String?): ImportReport {
+    suspend fun importCsv(
+        repo: BookRepository,
+        text: String,
+        defaultLocation: Location,
+        defaultDetail: String?,
+        defaultSubLocation: String? = null,
+    ): ImportReport {
         val rows = parseCsv(text)
         if (rows.isEmpty()) throw ExchangeFileException("missing_title_column")
         val header = rows.first().map(::column)
@@ -168,7 +175,7 @@ object Exchange {
             if (row.all { it.isBlank() }) return@forEachIndexed
             val cells = index.mapValues { (_, at) -> row.getOrElse(at) { "" } }
             try {
-                when (applyRow(repo, cells, defaultLocation, defaultDetail, seen)) {
+                when (applyRow(repo, cells, defaultLocation, defaultDetail, defaultSubLocation, seen)) {
                     "added" -> added++
                     "updated" -> updated++
                     else -> unchanged++
@@ -185,6 +192,7 @@ object Exchange {
         cells: Map<String, String>,
         defaultLocation: Location,
         defaultDetail: String?,
+        defaultSub: String?,
         seen: MutableSet<String>,
     ): String {
         val id = cells["id"]?.trim().orEmpty()
@@ -202,12 +210,16 @@ object Exchange {
         var location: Location? = null
         var detailSet = false
         var detail: String? = null
+        var subSet = false
+        var sub: String? = null
         if (locationText.isNotEmpty()) {
             location = Location.fromCode(locationText.lowercase()) ?: throw RowError("invalid_location")
         } else if (current == null) {
             location = defaultLocation
             detail = defaultDetail
             detailSet = true
+            sub = defaultSub
+            subSet = true
         }
         val detailCell = cells["location_detail"]?.trim()
         if (!detailCell.isNullOrEmpty()) {
@@ -221,6 +233,16 @@ object Exchange {
         val finalDetail = if (detailSet) detail else current?.locationDetail
         if (!finalLocation.isValidDetail(finalDetail)) throw RowError("missing_location_detail")
         val storedDetail = if (finalLocation.requiresDetail) finalDetail else null
+        val subCell = cells["sub_location"]?.trim()
+        if (!subCell.isNullOrEmpty()) {
+            sub = Location.parseSubLocation(subCell)?.takeIf { finalLocation.isValidSubLocation(it) }
+                ?: throw RowError("invalid_sub_location")
+            subSet = true
+        } else if (subCell != null && !subSet) {
+            sub = null
+            subSet = true
+        }
+        val storedSub = (if (subSet) sub else current?.subLocation)?.takeIf { finalLocation.isValidSubLocation(it) }
 
         val hasIsbn = "isbn13" in cells || "isbn10" in cells
         val rawIsbn = listOf("isbn13", "isbn10").mapNotNull { cells[it]?.trim()?.ifEmpty { null } }.firstOrNull()
@@ -243,6 +265,7 @@ object Exchange {
                 coverUrl = text("cover_url"),
                 location = finalLocation,
                 locationDetail = storedDetail,
+                subLocation = storedSub,
                 notes = text("notes"),
                 source = BookSource.MANUAL,
             )
@@ -264,6 +287,7 @@ object Exchange {
             coverUrl = if ("cover_url" in cells) text("cover_url") else current.coverUrl,
             location = finalLocation,
             locationDetail = storedDetail,
+            subLocation = storedSub,
             notes = if ("notes" in cells) text("notes") else current.notes,
         )
         if (!current.deleted && edited == current) return "unchanged"

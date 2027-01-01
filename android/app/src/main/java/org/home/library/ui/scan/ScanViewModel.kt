@@ -93,6 +93,7 @@ class ScanViewModel(
                     upc = upc,
                     location = defaults.defaultLocation,
                     locationDetail = defaults.defaultLocationDetail,
+                    subLocation = defaults.defaultSubLocation,
                 ),
             )
         }
@@ -109,7 +110,7 @@ class ScanViewModel(
             _state.value = try {
                 val found = lookup().byIsbn(isbn13)
                 if (found == null) ScanState.NotFound(isbn13, upc)
-                else ScanState.Found(found.toDraft(defaults.defaultLocation, defaults.defaultLocationDetail, upc))
+                else ScanState.Found(found.toDraft(defaults.defaultLocation, defaults.defaultLocationDetail, upc, defaults.defaultSubLocation))
             } catch (e: ProviderException) {
                 ScanState.Failed(isbn13, upc, e.message ?: "Lookup failed")
             }

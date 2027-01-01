@@ -1,10 +1,10 @@
--- Home Library shared schema, version 1.
+-- Home Library shared schema, version 2 (version 2 added sub_location).
 --
 -- The `book` table is the same on Android (Room) and Ubuntu (sqlite3), with
 -- two platform-only columns noted below. Column names are also the JSON
 -- field names used on the sync wire (see docs/sync-protocol.md).
 
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 
 CREATE TABLE IF NOT EXISTS book (
     id               TEXT    NOT NULL PRIMARY KEY,      -- UUID v4, lower-case
@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS book (
     location         TEXT    NOT NULL
                      CHECK (location IN ('home', 'work', 'ranch', 'loaned', 'other')),
     location_detail  TEXT,
+    sub_location     TEXT,                              -- room within the location, e.g. 'bedroom'
     notes            TEXT,
     source           TEXT    NOT NULL DEFAULT 'manual'
                      CHECK (source IN ('openlibrary', 'googlebooks', 'manual')),

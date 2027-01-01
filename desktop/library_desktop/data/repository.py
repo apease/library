@@ -16,7 +16,7 @@ from .version import compare_versions
 
 _COLUMNS = (
     "id", "title", "subtitle", "authors", "publisher", "published_year", "isbn13", "isbn10",
-    "upc", "page_count", "cover_url", "location", "location_detail", "notes", "source",
+    "upc", "page_count", "cover_url", "location", "location_detail", "sub_location", "notes", "source",
     "created_at", "updated_at", "updated_by", "deleted", "server_seq",
 )  # fmt: skip
 
@@ -47,6 +47,7 @@ class BookRepository:
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode = WAL")
         self._db.executescript(resources.files(__package__).joinpath("schema.sql").read_text())
+        migrate(self._db)
         self._device_id = device_id
         self._clock = clock
         with self.transaction():
@@ -141,6 +142,7 @@ class BookRepository:
             cover_url=draft.cover_url,
             location=draft.location,
             location_detail=_clean(draft.location_detail),
+            sub_location=draft.sub_location,
             notes=_clean(draft.notes),
             source=draft.source,
             created_at=now,
@@ -232,6 +234,18 @@ class BookRepository:
         self._db.execute("INSERT OR REPLACE INTO sync_meta (key, value) VALUES (?, ?)", (key, value))
 
 
+def migrate(db: sqlite3.Connection) -> None:
+    """Brings a library made by an older version up to the current schema.
+
+    ``CREATE TABLE IF NOT EXISTS`` leaves an existing table alone, so columns
+    added in later schema versions are added here. Each step checks the table
+    itself, so running it again is harmless.
+    """
+    columns = {row[1] for row in db.execute("PRAGMA table_info(book)")}
+    if "sub_location" not in columns:  # schema version 2
+        db.execute("ALTER TABLE book ADD COLUMN sub_location TEXT")
+
+
 def _clean(text: str | None) -> str | None:
     if text is None:
         return None
@@ -253,6 +267,7 @@ def _from_row(row: sqlite3.Row) -> Book:
         cover_url=row["cover_url"],
         location=Location(row["location"]),
         location_detail=row["location_detail"],
+        sub_location=row["sub_location"],
         notes=row["notes"],
         source=BookSource(row["source"]),
         created_at=row["created_at"],

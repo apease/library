@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+from .repository import migrate
+
 
 @dataclass(frozen=True)
 class PairedDevice:
@@ -34,6 +36,7 @@ class PairingStore:
         self._db = sqlite3.connect(path, isolation_level=None, check_same_thread=False, timeout=10)
         self._db.row_factory = sqlite3.Row
         self._db.executescript(resources.files(__package__).joinpath("schema.sql").read_text())
+        migrate(self._db)
 
     def close(self) -> None:
         self._db.close()

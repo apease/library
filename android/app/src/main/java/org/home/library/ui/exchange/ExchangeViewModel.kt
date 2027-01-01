@@ -44,7 +44,7 @@ class ExchangeViewModel(
                 Exchange.importJson(books, text)
             } else {
                 val s = settings.settings.first()
-                Exchange.importCsv(books, text, s.defaultLocation, s.defaultLocationDetail)
+                Exchange.importCsv(books, text, s.defaultLocation, s.defaultLocationDetail, s.defaultSubLocation)
             }
         } catch (e: ExchangeFileException) {
             return@run FILE_ERRORS[e.code] ?: e.code

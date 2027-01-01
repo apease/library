@@ -44,7 +44,9 @@ class EditBookViewModel(
             val form = when {
                 bookId != null -> books.get(bookId)?.also { original = it }?.let(BookForm::from)
                 draft != null -> BookForm.from(draft)
-                else -> settings.settings.first().let { BookForm(location = it.defaultLocation, locationDetail = it.defaultLocationDetail.orEmpty()) }
+                else -> settings.settings.first().let {
+                    BookForm(location = it.defaultLocation, locationDetail = it.defaultLocationDetail.orEmpty(), subLocation = it.defaultSubLocation)
+                }
             }
             _state.value = if (form == null) EditState(loading = false, saveError = "This book no longer exists", done = true)
             else EditState(loading = false, isNew = bookId == null, form = form)
@@ -75,12 +77,24 @@ class EditBookViewModel(
                 }
                 books.add(newDraft)
             }
+            if (result is SaveResult.Saved) rememberLocation(existing, result.book)
             _state.update {
                 when (result) {
                     is SaveResult.Saved -> it.copy(done = true, duplicates = emptyList())
                     is SaveResult.Invalid -> it.copy(saveError = result.reason.message(), duplicates = emptyList())
                 }
             }
+        }
+    }
+
+    /**
+     * Makes the saved book's location the default for the next one: always for a new book, and for an
+     * edited book when its location, detail or room changed.
+     */
+    private suspend fun rememberLocation(before: Book?, saved: Book) {
+        val place = Triple(saved.location, saved.locationDetail, saved.subLocation)
+        if (before == null || Triple(before.location, before.locationDetail, before.subLocation) != place) {
+            settings.setDefaultLocation(saved.location, saved.locationDetail, saved.subLocation)
         }
     }
 

@@ -309,3 +309,59 @@ def test_import_result_dialog_and_file_handling(window, ctx, tmp_path):
     assert run_import(ctx, tmp_path / "x.json") == "That file isn't a Home Library JSON export."
     (tmp_path / "bad.csv").write_bytes(b"\xff\xfe\x00")
     assert run_import(ctx, tmp_path / "bad.csv").startswith("Couldn't read bad.csv")
+
+
+def test_room_picker_only_for_home_and_clears_when_leaving_home(window, ctx):
+    from library_desktop.ui.edit_dialog import EditDialog
+
+    ctx.settings.set_default_location(Location.HOME, None)
+    dialog = EditDialog(ctx, window.covers, window.refresh)
+    dialog.present(window)
+    loc = dialog.location
+    assert loc.room.get_visible()
+    assert [loc.room.get_model().get_string(i) for i in range(loc.room.get_model().get_n_items())] == [
+        "Not set", "Bedroom", "Office", "Living rm", "Dining room",
+    ]  # fmt: skip
+    loc.select_room("living_room")
+    assert dialog.form.sub_location == "living_room"
+    loc.combo.set_selected(list(Location).index(Location.WORK))
+    assert not loc.room.get_visible() and dialog.form.sub_location is None
+
+
+def test_saved_location_becomes_the_next_default(window, ctx):
+    from library_desktop.ui.edit_dialog import EditDialog
+
+    first = EditDialog(ctx, window.covers, window.refresh)
+    first.present(window)
+    first.rows["title"].set_text("Dune")
+    first.location.select_room("bedroom")
+    assert first.save()
+    assert rows(window) == ["Dune"]
+    s = ctx.settings.load()
+    assert (s.default_location, s.default_sub_location) == (Location.HOME, "bedroom")
+    second = EditDialog(ctx, window.covers, window.refresh)
+    second.present(window)
+    assert (second.location.location, second.location.sub_location) == (Location.HOME, "bedroom")
+    assert second.location.room.get_selected() == 1
+    book = ctx.books.search()[0]
+    assert book.sub_location == "bedroom"
+    from library_desktop.flows.form import location_text
+
+    assert location_text(book.location, book.location_detail, book.sub_location) == "Home: Bedroom"
+
+
+def test_editing_other_fields_keeps_the_default(window, ctx):
+    from library_desktop.ui.edit_dialog import EditDialog
+
+    book = ctx.books.add(BookDraft(title="Emma", location=Location.RANCH))
+    ctx.settings.set_default_location(Location.HOME, None, "office")
+    dialog = EditDialog(ctx, window.covers, window.refresh, book=book)
+    dialog.present(window)
+    dialog.rows["publisher"].set_text("Penguin")
+    assert dialog.save()
+    assert ctx.settings.load().default_sub_location == "office"
+    moved = EditDialog(ctx, window.covers, window.refresh, book=ctx.books.get(book.id))
+    moved.present(window)
+    moved.location.combo.set_selected(list(Location).index(Location.WORK))
+    assert moved.save()
+    assert (ctx.settings.load().default_location, ctx.settings.load().default_sub_location) == (Location.WORK, None)

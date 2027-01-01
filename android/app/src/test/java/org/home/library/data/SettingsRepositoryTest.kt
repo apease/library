@@ -39,6 +39,19 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun defaultRoomIsKeptOnlyWhereItBelongs() = runTest(UnconfinedTestDispatcher()) {
+        val settings = repo()
+        assertTrue(settings.setDefaultLocation(Location.HOME, null, "bedroom"))
+        assertEquals("bedroom", settings.settings.first().defaultSubLocation)
+        assertFalse(settings.setDefaultLocation(Location.WORK, null, "bedroom"))
+        assertEquals(Location.HOME, settings.settings.first().defaultLocation)
+        assertTrue(settings.setDefaultLocation(Location.LOANED, "Alice", null))
+        assertEquals(LibrarySettings(Location.LOANED, "Alice"), settings.settings.first())
+        assertTrue(settings.setDefaultLocation(Location.HOME, "stale", "office"))
+        assertEquals(LibrarySettings(Location.HOME, null, defaultSubLocation = "office"), settings.settings.first())
+    }
+
+    @Test
     fun deviceIdIsStable() = runTest(UnconfinedTestDispatcher()) {
         val settings = repo()
         val id = settings.deviceId()

@@ -48,10 +48,10 @@ def test_import_csv(repo, case):
     location = Location(case["default_location"])
     if "file_error" in case:
         with pytest.raises(FileError) as err:
-            import_csv(repo, case["text"], location, case["default_location_detail"])
+            import_csv(repo, case["text"], location, case["default_location_detail"], case["default_sub_location"])
         assert err.value.code == case["file_error"]
         return
-    report = import_csv(repo, case["text"], location, case["default_location_detail"])
+    report = import_csv(repo, case["text"], location, case["default_location_detail"], case["default_sub_location"])
     exp = case["expected"]
     assert (report.added, report.updated, report.unchanged, report.errors) == (
         exp["added"],

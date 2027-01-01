@@ -27,6 +27,7 @@ object BookJson {
         put("cover_url", book.coverUrl)
         put("location", book.location.code)
         put("location_detail", book.locationDetail)
+        put("sub_location", book.subLocation)
         put("notes", book.notes)
         put("source", book.source.code)
         put("created_at", book.createdAt)
@@ -56,6 +57,7 @@ object BookJson {
             coverUrl = json.string("cover_url"),
             location = Location.fromCode(json.string("location")!!)!!,
             locationDetail = json.string("location_detail"),
+            subLocation = json.string("sub_location"),
             notes = json.string("notes"),
             source = json.string("source")?.let(BookSource::fromCode) ?: BookSource.MANUAL,
             createdAt = json.primitive("created_at")!!.longOrNull!!,

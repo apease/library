@@ -44,7 +44,11 @@ class EditDialog(Adw.Dialog):
             self.form = BookForm.from_draft(draft)
         else:
             s = ctx.settings.load()
-            self.form = BookForm(location=s.default_location, location_detail=s.default_location_detail or "")
+            self.form = BookForm(
+                location=s.default_location,
+                location_detail=s.default_location_detail or "",
+                sub_location=s.default_sub_location,
+            )
 
         header = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
         cancel = Gtk.Button(label="Cancel")
@@ -73,7 +77,9 @@ class EditDialog(Adw.Dialog):
         page.add(details)
 
         where = Adw.PreferencesGroup(title="Location")
-        self.location = LocationRows(self.form.location, self.form.location_detail, self._location_changed)
+        self.location = LocationRows(
+            self.form.location, self.form.location_detail, self._location_changed, self.form.sub_location
+        )
         for row in self.location.rows():
             where.add(row)
         page.add(where)
@@ -114,8 +120,8 @@ class EditDialog(Adw.Dialog):
         self.form = self.form.with_changes(**{name: row.get_text()})
         row.remove_css_class("error")
 
-    def _location_changed(self, location, detail) -> None:
-        self.form = self.form.with_changes(location=location, location_detail=detail)
+    def _location_changed(self, location, detail, sub_location) -> None:
+        self.form = self.form.with_changes(location=location, location_detail=detail, sub_location=sub_location)
         self.location.set_error(None)
 
     def save(self, confirm_duplicate: bool = False) -> bool:
@@ -142,9 +148,22 @@ class EditDialog(Adw.Dialog):
         except InvalidBook as err:
             self.toasts.add_toast(Adw.Toast(title=REASON_MESSAGES[err.reason]))
             return False
+        self._remember_location()
         self._on_saved()
         self.close()
         return True
+
+    def _remember_location(self) -> None:
+        """Make this book's location the default for the next one: always for a new book, and for an
+        edited book when its location, detail or room changed."""
+        d = self.form.to_draft()
+        before = self._book
+        if before is None or (before.location, before.location_detail, before.sub_location) != (
+            d.location,
+            d.location_detail,
+            d.sub_location,
+        ):
+            self._ctx.settings.set_default_location(d.location, d.location_detail, d.sub_location)
 
     def _confirm_duplicate(self, dupes: list[Book]) -> None:
         copies = f" ({len(dupes)} copies)" if len(dupes) > 1 else ""

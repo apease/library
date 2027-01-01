@@ -14,6 +14,7 @@ data class BookDraft(
     val coverUrl: String? = null,
     val location: Location,
     val locationDetail: String? = null,
+    val subLocation: String? = null,
     val notes: String? = null,
     val source: BookSource = BookSource.MANUAL,
 )

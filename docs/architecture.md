@@ -75,6 +75,8 @@ its columns against `spec/schema.sql` in a test):
 - **Location**: `location` (one of five codes) and `location_detail`,
   which must be non-blank for `loaned` and `other`. The rule is enforced
   by validation in both apps and by a `CHECK` constraint in SQLite.
+  `sub_location` is an optional room, allowed only for `home`
+  (`bedroom`, `office`, `living_room`, `dining_room`; sync-protocol 5.1).
 - **Versioning**: `created_at`, `updated_at` (milliseconds) and
   `updated_by` (the device id of the last editor). Every local edit sets
   them, and `updated_at` never moves backwards for a row, so an edit
@@ -87,7 +89,8 @@ its columns against `spec/schema.sql` in a test):
 
 Settings live outside the table: on Android in Jetpack DataStore, on the
 desktop in `~/.config/library/settings.json`. They hold the **default
-location** (and its detail) for new books, an optional Google Books API
+location** (with its detail and room) for new books, which saving a
+book from the edit form updates to that book's location, an optional Google Books API
 key, the device id, and on the phone the pairing and sync position.
 
 ## 4. Android app

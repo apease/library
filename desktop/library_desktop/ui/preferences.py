@@ -15,12 +15,14 @@ class PreferencesDialog(Adw.PreferencesDialog):
         page = Adw.PreferencesPage(title="General", icon_name="preferences-system-symbolic")
         where = Adw.PreferencesGroup(
             title="Default location",
-            description="New books start here. You can change each book's location when you add it.",
+            description="New books start here. Saving a book also makes its location the default for the "
+            "next one, so you can shelve a room at a time.",
         )
         self.location = LocationRows(
             settings.default_location,
             settings.default_location_detail or "",
-            lambda loc, detail: ctx.settings.set_default_location(loc, detail or None),
+            lambda loc, detail, room: ctx.settings.set_default_location(loc, detail or None, room),
+            settings.default_sub_location,
         )
         for row in self.location.rows():
             where.add(row)

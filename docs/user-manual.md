@@ -50,7 +50,7 @@ Install the package file with apt, which also installs everything it
 needs:
 
 ```bash
-sudo apt install ./library-desktop_0.1.0_all.deb
+sudo apt install ./library-desktop_0.2.0_all.deb
 ```
 
 (Keep the `./`, or give the full path to the file.) A notice saying the
@@ -161,6 +161,23 @@ Every book has one location: **Home**, **Work**, **Ranch**, **Loaned** or
 
 ![The same question on the computer](images/desktop/loaned-prompt.png)
 
+### Rooms at home
+
+A book at **Home** can also have a room: **Bedroom**, **Office**,
+**Living rm** or **Dining room**. On the phone, choosing Home shows the
+rooms as a second row of chips; tap one to choose it, and tap it again to
+clear it. On the computer, pick the room from the **Room** menu under the
+location. The room is optional and shows in the list as, for example,
+"Home: Office". Moving a book away from Home clears its room.
+
+### The next book starts where the last one went
+
+When you save a book, its location (with its room, or the loan name or
+place) becomes the default for the next book you add. To shelve a whole
+room, set the first book to "Home: Bedroom" and every book you scan after
+it starts there too. Editing another detail of an existing book, such as
+its title, does not change the default; changing where it is does.
+
 To see everything that is out on loan, filter the list by **Loaned**.
 When a book comes back, open it and choose **Home** (or wherever it now
 lives).
@@ -269,9 +286,11 @@ the rest are already in.
 
 ![Preferences on the computer](images/desktop/preferences.png)
 
-- **Default location**: where new books start. If you choose Loaned or
-  Other you are asked for the detail too (for example "Other: Storage
-  unit 14"). You can still change each book's location when adding it.
+- **Default location**: where new books start, with a room for Home.
+  If you choose Loaned or Other you are asked for the detail too (for
+  example "Other: Storage unit 14"). You can still change each book's
+  location when adding it, and saving a book makes its location the new
+  default (section 4).
 - **Google Books API key** (optional): Open Library is always used. With
   a Google Books key, the apps also ask Google Books when Open Library
   does not know a book or is missing details. Without a key Google Books
@@ -320,6 +339,9 @@ editions.
 - [ ] Add one book by hand.
 - [ ] Set a book to Loaned (with a name) and one to Other (with a place); Cancel the prompt once and check the location did not change.
 - [ ] Change the default location to Ranch; a new book starts at Ranch.
+- [ ] Save a book at Home: Bedroom; the next new book starts at Home: Bedroom.
+- [ ] Set a room on the phone and sync; the computer shows the same room, and the other way round.
+- [ ] Update an older install (0.1.x) of each app; every book is still there.
 - [ ] With the phone offline, scan a book and Save for later; go online and Retry.
 - [ ] Pair the phone with the computer; all books appear on both.
 - [ ] Edit a book on each side and sync; both see both edits.

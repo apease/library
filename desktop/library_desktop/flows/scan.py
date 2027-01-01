@@ -107,7 +107,11 @@ class ScanFlow:
         if found is None:
             self.state = NotFound(isbn13, upc)
         else:
-            self.state = Found(found.to_draft(defaults.default_location, defaults.default_location_detail, upc))
+            self.state = Found(
+                found.to_draft(
+                    defaults.default_location, defaults.default_location_detail, upc, defaults.default_sub_location
+                )
+            )
         return self.state
 
     def save_for_later(self) -> None:
@@ -126,6 +130,7 @@ class ScanFlow:
             upc=self._upc,
             location=defaults.default_location,
             location_detail=defaults.default_location_detail,
+            sub_location=defaults.default_sub_location,
         )
         self.state = Found(draft)
         return draft

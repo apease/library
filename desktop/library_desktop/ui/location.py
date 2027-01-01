@@ -1,23 +1,33 @@
-"""Location chooser: a combo row plus a detail row. Loaned and Other ask for text first."""
+"""Location chooser: location, room (for locations that have rooms) and detail rows.
+
+Loaned and Other ask for text first.
+"""
 
 from typing import Callable
 
 from gi.repository import Adw, GObject, Gtk
 
-from ..data.location import Location
+from ..data.location import SUB_LOCATION_LABELS, Location
 from ..flows.form import LABELS, detail_prompt
 
 _ORDER = list(Location)
 
 
 class LocationRows(GObject.Object):
-    """Two preferences rows to add to an ``Adw.PreferencesGroup``. ``on_change(location, detail)``
-    is called whenever the user settles on a new location."""
+    """Preferences rows to add to an ``Adw.PreferencesGroup``. ``on_change(location, detail, room)``
+    is called whenever the user settles on a new location or room."""
 
-    def __init__(self, location: Location, detail: str, on_change: Callable[[Location, str], None]):
+    def __init__(
+        self,
+        location: Location,
+        detail: str,
+        on_change: Callable[[Location, str, str | None], None],
+        sub_location: str | None = None,
+    ):
         super().__init__()
         self.location = location
         self.detail = detail
+        self.sub_location = sub_location if sub_location in location.sub_locations else None
         self._on_change = on_change
         self._reverting = False
         self.last_prompt: Adw.AlertDialog | None = None
@@ -30,10 +40,28 @@ class LocationRows(GObject.Object):
         change.add_css_class("flat")
         change.connect("clicked", lambda *_: self.ask(self.location))
         self.detail_row.add_suffix(change)
+        self.room = Adw.ComboRow(title="Room")
+        self.room.connect("notify::selected", self._room_selected)
         self._refresh()
 
     def rows(self) -> list[Gtk.Widget]:
-        return [self.combo, self.detail_row]
+        return [self.combo, self.room, self.detail_row]
+
+    def _room_codes(self) -> list[str | None]:
+        return [None, *self.location.sub_locations]
+
+    def _room_selected(self, *_: object) -> None:
+        if self._reverting:
+            return
+        codes = self._room_codes()
+        index = self.room.get_selected()
+        if index < len(codes) and codes[index] != self.sub_location:
+            self.sub_location = codes[index]
+            self._on_change(self.location, self.detail, self.sub_location)
+
+    def select_room(self, code: str | None) -> None:
+        """Choose a room (None for not set), as if the user had picked it."""
+        self.room.set_selected(self._room_codes().index(code))
 
     def set_error(self, message: str | None) -> None:
         for row in self.rows():
@@ -76,10 +104,12 @@ class LocationRows(GObject.Object):
             self._set(target, "")
 
     def _set(self, location: Location, detail: str) -> None:
+        if self.sub_location not in location.sub_locations:
+            self.sub_location = None
         self.location, self.detail = location, detail
         self._revert()
         self._refresh()
-        self._on_change(location, detail)
+        self._on_change(location, detail, self.sub_location)
 
     def _revert(self) -> None:
         self._reverting = True
@@ -87,6 +117,12 @@ class LocationRows(GObject.Object):
         self._reverting = False
 
     def _refresh(self) -> None:
+        self._reverting = True
+        rooms = self.location.sub_locations
+        self.room.set_model(Gtk.StringList.new(["Not set", *(SUB_LOCATION_LABELS[r] for r in rooms)]))
+        self.room.set_selected(self._room_codes().index(self.sub_location))
+        self.room.set_visible(bool(rooms))
+        self._reverting = False
         self.detail_row.set_visible(self.location.requires_detail)
         self.detail_row.set_title(detail_prompt(self.location) or "Detail")
         self.detail_row.set_subtitle(self.detail or "(not given)")

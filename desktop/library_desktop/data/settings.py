@@ -21,13 +21,15 @@ def default_data_dir() -> Path:
 
 @dataclass(frozen=True)
 class LibrarySettings:
-    """``default_location_detail`` is non-blank whenever ``default_location`` requires detail."""
+    """``default_location_detail`` is non-blank whenever ``default_location`` requires detail, and
+    ``default_sub_location`` is a room allowed at ``default_location`` (or None)."""
 
     default_location: Location = Location.HOME
     default_location_detail: str | None = None
     google_books_api_key: str | None = None
     sync_enabled: bool = False
     sync_port: int = 8765
+    default_sub_location: str | None = None
 
 
 class SettingsStore:
@@ -43,6 +45,8 @@ class SettingsStore:
         detail = detail if isinstance(detail, str) else None
         if not location.is_valid_detail(detail):
             location, detail = Location.HOME, None
+        sub = raw.get("default_sub_location")
+        sub = sub if isinstance(sub, str) and location.is_valid_sub_location(sub) else None
         key = raw.get("google_books_api_key")
         port = raw.get("sync_port")
         return LibrarySettings(
@@ -51,15 +55,20 @@ class SettingsStore:
             key if isinstance(key, str) and key else None,
             raw.get("sync_enabled") is True,
             port if type(port) is int and 0 < port < 65536 else 8765,
+            sub,
         )
 
-    def set_default_location(self, location: Location, detail: str | None) -> bool:
-        """Set the location given to new books. Returns False, changing nothing, if
-        ``detail`` is required but blank."""
+    def set_default_location(self, location: Location, detail: str | None, sub_location: str | None = None) -> bool:
+        """Set the location (with its detail and room) given to new books. Returns False, changing
+        nothing, if ``detail`` is required but blank or the room does not belong to ``location``."""
         detail = (detail or "").strip() or None
-        if not location.is_valid_detail(detail):
+        if not location.is_valid_detail(detail) or not location.is_valid_sub_location(sub_location):
             return False
-        self._update(default_location=location.value, default_location_detail=detail)
+        self._update(
+            default_location=location.value,
+            default_location_detail=detail if location.requires_detail else None,
+            default_sub_location=sub_location,
+        )
         return True
 
     def set_google_books_api_key(self, key: str | None) -> None:

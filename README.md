@@ -19,7 +19,7 @@ work, ranch, loaned (and to whom) or somewhere else.
   `app-arm64-v8a-release.apk` on the phone (see the
   [user manual](docs/user-manual.md#11-android-phone-android-80-or-later)).
 - **Ubuntu 24.04**: build the `.deb` (below) and install it with
-  `sudo apt install ./library-desktop_0.1.0_all.deb`.
+  `sudo apt install ./library-desktop_0.2.0_all.deb`.
 
 CI builds both on every push; the debug APKs and the `.deb` can be
 downloaded from each run's artifacts on GitHub.
@@ -28,7 +28,7 @@ downloaded from each run's artifacts on GitHub.
 
 ```bash
 cd android && ./gradlew assembleRelease        # needs the Android SDK; see docs/implementation.md
-cd desktop && packaging/build-deb.sh           # -> desktop/dist/library-desktop_0.1.0_all.deb
+cd desktop && packaging/build-deb.sh           # -> desktop/dist/library-desktop_0.2.0_all.deb
 ```
 
 Release APKs are signed with your own key: create it once with

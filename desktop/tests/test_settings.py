@@ -41,3 +41,17 @@ def test_api_key(tmp_path):
     assert store.load().google_books_api_key == "abc"
     store.set_google_books_api_key("")
     assert store.load().google_books_api_key is None
+
+
+def test_default_room_is_kept_only_where_it_belongs(tmp_path):
+    store = SettingsStore(tmp_path / "s.json")
+    assert store.set_default_location(Location.HOME, None, "bedroom")
+    assert store.load().default_sub_location == "bedroom"
+    assert not store.set_default_location(Location.WORK, None, "bedroom")
+    assert store.load().default_sub_location == "bedroom"
+    assert store.set_default_location(Location.LOANED, "Alice", None)
+    assert (store.load().default_location_detail, store.load().default_sub_location) == ("Alice", None)
+    assert store.set_default_location(Location.HOME, "stale detail", "office")
+    assert store.load() == LibrarySettings(Location.HOME, None, default_sub_location="office")
+    (tmp_path / "s.json").write_text('{"default_location": "work", "default_sub_location": "bedroom"}')
+    assert store.load().default_sub_location is None

@@ -150,6 +150,7 @@ Table `book` (identical columns on both platforms):
 | `cover_url` | TEXT | |
 | `location` | TEXT NOT NULL | One of `home`, `work`, `ranch`, `loaned`, `other` |
 | `location_detail` | TEXT | Required (non-empty) when location is `loaned` or `other` |
+| `sub_location` | TEXT | Optional room; only for `home` (added in 0.2.0) |
 | `notes` | TEXT | |
 | `source` | TEXT | `openlibrary`, `googlebooks`, `manual` |
 | `created_at` | INTEGER | Unix ms |

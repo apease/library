@@ -41,7 +41,9 @@ class Candidate:
                 changes[f.name] = getattr(other, f.name)
         return replace(self, **changes)
 
-    def to_draft(self, location: Location, location_detail: str | None, upc: str | None = None) -> BookDraft:
+    def to_draft(
+        self, location: Location, location_detail: str | None, upc: str | None = None, sub_location: str | None = None
+    ) -> BookDraft:
         return BookDraft(
             title=self.title,
             subtitle=self.subtitle,
@@ -55,6 +57,7 @@ class Candidate:
             cover_url=self.cover_url,
             location=location,
             location_detail=location_detail,
+            sub_location=sub_location,
             source=self.source,
         )
 

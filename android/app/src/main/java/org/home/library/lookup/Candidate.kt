@@ -39,7 +39,7 @@ data class Candidate(
         workKey = workKey ?: other.workKey,
     )
 
-    fun toDraft(location: Location, locationDetail: String?, upc: String? = null) = BookDraft(
+    fun toDraft(location: Location, locationDetail: String?, upc: String? = null, subLocation: String? = null) = BookDraft(
         title = title,
         subtitle = subtitle,
         authors = authors,
@@ -52,6 +52,7 @@ data class Candidate(
         coverUrl = coverUrl,
         location = location,
         locationDetail = locationDetail,
+        subLocation = subLocation,
         source = source,
     )
 }

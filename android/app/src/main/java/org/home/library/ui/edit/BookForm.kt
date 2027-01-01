@@ -20,6 +20,7 @@ data class BookForm(
     val notes: String = "",
     val location: Location = Location.HOME,
     val locationDetail: String = "",
+    val subLocation: String? = null,
     val coverUrl: String? = null,
     val source: BookSource = BookSource.MANUAL,
 ) {
@@ -48,6 +49,7 @@ data class BookForm(
             coverUrl = coverUrl,
             location = location,
             locationDetail = locationDetail.trim().ifEmpty { null }.takeIf { location.requiresDetail },
+            subLocation = subLocation?.takeIf { it in location.subLocations },
             notes = notes.trim().ifEmpty { null },
             source = source,
         )
@@ -59,7 +61,8 @@ data class BookForm(
         return book.copy(
             title = d.title, subtitle = d.subtitle, authors = d.authors, publisher = d.publisher,
             publishedYear = d.publishedYear, isbn13 = d.isbn13, isbn10 = d.isbn10, upc = d.upc,
-            pageCount = d.pageCount, location = d.location, locationDetail = d.locationDetail, notes = d.notes,
+            pageCount = d.pageCount, location = d.location, locationDetail = d.locationDetail,
+            subLocation = d.subLocation, notes = d.notes,
         )
     }
 
@@ -76,6 +79,7 @@ data class BookForm(
             notes = draft.notes.orEmpty(),
             location = draft.location,
             locationDetail = draft.locationDetail.orEmpty(),
+            subLocation = draft.subLocation,
             coverUrl = draft.coverUrl,
             source = draft.source,
         )
@@ -85,7 +89,7 @@ data class BookForm(
                 title = book.title, subtitle = book.subtitle, authors = book.authors, publisher = book.publisher,
                 publishedYear = book.publishedYear, isbn13 = book.isbn13, isbn10 = book.isbn10, upc = book.upc,
                 pageCount = book.pageCount, coverUrl = book.coverUrl, location = book.location,
-                locationDetail = book.locationDetail, notes = book.notes, source = book.source,
+                locationDetail = book.locationDetail, subLocation = book.subLocation, notes = book.notes, source = book.source,
             ),
         )
     }
@@ -103,6 +107,7 @@ fun RejectReason.message(): String = when (this) {
     RejectReason.MISSING_TITLE -> "A title is required"
     RejectReason.INVALID_LOCATION -> "Choose a location"
     RejectReason.MISSING_LOCATION_DETAIL -> "Say who has it or where it is"
+    RejectReason.INVALID_SUB_LOCATION -> "That room does not belong to this location"
     RejectReason.INVALID_ISBN -> "Not a valid ISBN"
     RejectReason.INVALID_UPC -> "Not a valid UPC"
     RejectReason.INVALID_TIMESTAMP -> "The device clock looks wrong"

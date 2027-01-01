@@ -80,16 +80,17 @@ class ExchangeVectorsTest {
             val (db, repo) = library()
             val location = Location.fromCode(case.string("default_location")!!)!!
             val detail = case.string("default_location_detail")
+            val room = case.string("default_sub_location")
             val fileError = case.string("file_error")
             if (fileError != null) {
                 try {
-                    Exchange.importCsv(repo, case.string("text")!!, location, detail)
+                    Exchange.importCsv(repo, case.string("text")!!, location, detail, room)
                     fail("$name: expected $fileError")
                 } catch (e: ExchangeFileException) {
                     assertEquals(name, fileError, e.code)
                 }
             } else {
-                val report = Exchange.importCsv(repo, case.string("text")!!, location, detail)
+                val report = Exchange.importCsv(repo, case.string("text")!!, location, detail, room)
                 val exp = case.obj("expected")
                 assertEquals(name, expectedCounts(exp), counts(report))
                 assertEquals(

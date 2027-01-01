@@ -33,7 +33,7 @@ library/
       sync/                   SyncEngine, SyncClient, PairingInfo, SyncWork (worker + scheduler)
       ui/                     list/, edit/, scan/, cover/, settings/, sync/, exchange/, common/, theme/
     app/src/test/             JVM and Robolectric tests (no device needed)
-    app/schemas/              exported Room schema, for future migrations
+    app/schemas/              exported Room schemas, used by MigrationTest
     scripts/create-release-key.sh, publish-apk.sh
   desktop/                    Python package library_desktop
     library_desktop/
@@ -235,10 +235,12 @@ real one does not start WorkManager.
    `app/schemas/` is the starting point). Add it to `BookJson`, `BookDraft`
    and the edit form.
 3. Desktop: add it to `Book`/`BookDraft`, `to_wire`/`from_wire` and the
-   repository's column list. **The desktop has no migration code yet**:
-   the schema is applied with `CREATE TABLE IF NOT EXISTS`, so the first
-   schema change must add an `ALTER TABLE` step keyed on
-   `PRAGMA user_version` (currently 1).
+   repository's column list, and add an `ALTER TABLE` step to `migrate()`
+   in `data/repository.py` (it checks `PRAGMA table_info`, so it is safe
+   to run on every start). `PRAGMA user_version` is currently 2. Keep a
+   copy of the old schema in `tests/fixtures/` and extend
+   `test_migration.py`; on Android extend `MigrationTest`, which builds
+   the old database from `app/schemas/`.
 4. Update [sync-protocol.md](sync-protocol.md) section 5 and the vectors.
    Unknown fields are ignored on the wire, so older apps keep working.
 5. If the field belongs in CSV, change the column list in
@@ -251,7 +253,12 @@ Locations are a closed set in four places that must agree: the
 `location` `CHECK` in `spec/schema.sql`, `Location` in Kotlin and Python,
 and the validation vectors. A new location needs a schema migration on
 both platforms (6.1) and labels in both UIs (`LocationPicker`,
-`flows/form.py`).
+`flows/form.py`). Rooms (`sub_location`) are not in the schema's
+`CHECK`: they are listed in `Location` (`subLocations` /
+`SUB_LOCATIONS`) in both apps and in the validation vectors, so adding a
+room, or rooms for another location, needs no migration. Older apps
+drop a room they do not know when they save the book, so update both
+apps together.
 
 ### 6.3 Adding a book catalogue
 
@@ -284,6 +291,5 @@ phones are updated.
 | Testing | Live camera scanning not yet tried on a physical phone; sync not yet tried over real Wi-Fi | Manual acceptance run (manual appendix) |
 | Google Books | Fixtures are synthetic: no API key was available | Record real responses with a key |
 | Search | Case-insensitive matching covers ASCII letters only (SQLite `LIKE`) | Store a folded search column |
-| Desktop schema | No migration mechanism yet | Add `user_version` migrations with the first schema change |
 | Dependencies | Android libraries date from late 2024 (lint lists newer versions) | Update deliberately in one change, starting with the Android Gradle Plugin |
 | Desktop sync server | Requests are processed one at a time | Fine for a household; revisit only if many phones sync at once |

@@ -16,6 +16,8 @@ data class LibrarySettings(
     val defaultLocation: Location = Location.HOME,
     val defaultLocationDetail: String? = null,
     val googleBooksApiKey: String? = null,
+    /** A room of [defaultLocation], or null. */
+    val defaultSubLocation: String? = null,
 )
 
 /** Where and how this phone syncs (docs/sync-protocol.md). Null fields mean "not paired". */
@@ -43,16 +45,22 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             defaultLocation = if (location.isValidDetail(detail)) location else Location.HOME,
             defaultLocationDetail = detail.takeIf { location.isValidDetail(it) },
             googleBooksApiKey = prefs[GOOGLE_BOOKS_API_KEY],
+            defaultSubLocation = prefs[DEFAULT_SUB_LOCATION]
+                ?.takeIf { location.isValidDetail(detail) && location.isValidSubLocation(it) },
         )
     }
 
-    /** Sets the location given to new books. Returns false, changing nothing, if [detail] is required but blank. */
-    suspend fun setDefaultLocation(location: Location, detail: String?): Boolean {
-        val trimmed = detail?.trim()?.ifEmpty { null }
-        if (!location.isValidDetail(trimmed)) return false
+    /**
+     * Sets the location (with its detail and room) given to new books. Returns false, changing nothing,
+     * if [detail] is required but blank or [subLocation] is not a room of [location].
+     */
+    suspend fun setDefaultLocation(location: Location, detail: String?, subLocation: String? = null): Boolean {
+        val trimmed = detail?.trim()?.ifEmpty { null }?.takeIf { location.requiresDetail }
+        if (!location.isValidDetail(trimmed) || !location.isValidSubLocation(subLocation)) return false
         store.edit { prefs ->
             prefs[DEFAULT_LOCATION] = location.code
             if (trimmed == null) prefs.remove(DEFAULT_LOCATION_DETAIL) else prefs[DEFAULT_LOCATION_DETAIL] = trimmed
+            if (subLocation == null) prefs.remove(DEFAULT_SUB_LOCATION) else prefs[DEFAULT_SUB_LOCATION] = subLocation
         }
         return true
     }
@@ -129,6 +137,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     private companion object {
         val DEFAULT_LOCATION = stringPreferencesKey("default_location")
         val DEFAULT_LOCATION_DETAIL = stringPreferencesKey("default_location_detail")
+        val DEFAULT_SUB_LOCATION = stringPreferencesKey("default_sub_location")
         val GOOGLE_BOOKS_API_KEY = stringPreferencesKey("google_books_api_key")
         val DEVICE_ID = stringPreferencesKey("device_id")
         val SYNC_URL = stringPreferencesKey("sync_url")

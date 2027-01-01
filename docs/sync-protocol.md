@@ -118,6 +118,7 @@ records sent by the server:
 | `cover_url` | string or null | |
 | `location` | string | `home`, `work`, `ranch`, `loaned`, `other` |
 | `location_detail` | string or null | non-blank when location is `loaned` or `other` |
+| `sub_location` | string or null | a room within the location; see section 5.1 |
 | `notes` | string or null | |
 | `source` | string | `openlibrary`, `googlebooks`, `manual` |
 | `created_at`, `updated_at` | integer | Unix epoch milliseconds |
@@ -126,6 +127,20 @@ records sent by the server:
 | `server_seq` | integer | server -> client only; ignored if a client sends it |
 
 Unknown fields are ignored, so later versions can add fields.
+
+### 5.1 Sub-locations
+
+A book may name a room within its location. The allowed values depend on
+the location:
+
+| `location` | `sub_location` values (display label) |
+|---|---|
+| `home` | `bedroom` (Bedroom), `office` (Office), `living_room` (Living rm), `dining_room` (Dining room) |
+| any other | none: `sub_location` must be null |
+
+`sub_location` is always optional. Apps older than this field ignore it
+on the wire and drop it from rows they send back, so phones and the
+desktop should be updated together.
 
 ## 6. Rules
 
@@ -213,6 +228,7 @@ A change is rejected with the given reason when:
 | `missing_title` | `title` is missing or blank |
 | `invalid_location` | `location` is not one of the five values |
 | `missing_location_detail` | `location` is `loaned` or `other` and `location_detail` is null or blank |
+| `invalid_sub_location` | `sub_location` is present but not one of the values allowed for `location` (5.1) |
 | `invalid_isbn` | `isbn13` or `isbn10` is present but its check digit is wrong |
 | `invalid_upc` | `upc` is present but its check digit is wrong |
 | `invalid_timestamp` | `created_at` or `updated_at` is missing, not an integer, or negative |

@@ -117,7 +117,9 @@ class MainWindow(Adw.ApplicationWindow):
         row = Adw.ActionRow(title=book.title, subtitle=book.authors_display, activatable=True, use_markup=False)
         row.book = book
         row.add_prefix(self.covers.thumbnail(book.cover_url))
-        where = Gtk.Label(label=location_text(book.location, book.location_detail), css_classes=["accent"])
+        where = Gtk.Label(
+            label=location_text(book.location, book.location_detail, book.sub_location), css_classes=["accent"]
+        )
         row.add_suffix(where)
         return row
 

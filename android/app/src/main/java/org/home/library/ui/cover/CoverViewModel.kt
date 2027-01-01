@@ -105,6 +105,7 @@ class CoverViewModel(
                     title = query.text,
                     location = defaults.defaultLocation,
                     locationDetail = defaults.defaultLocationDetail,
+                    subLocation = defaults.defaultSubLocation,
                     source = BookSource.MANUAL,
                 ),
             )
@@ -132,6 +133,6 @@ class CoverViewModel(
 
     private suspend fun finishNow(candidate: Candidate): CoverState.Found {
         val defaults = settings.settings.first()
-        return CoverState.Found(candidate.toDraft(defaults.defaultLocation, defaults.defaultLocationDetail))
+        return CoverState.Found(candidate.toDraft(defaults.defaultLocation, defaults.defaultLocationDetail, subLocation = defaults.defaultSubLocation))
     }
 }

@@ -32,6 +32,7 @@ class BookDraft:
     page_count: int | None = None
     cover_url: str | None = None
     location_detail: str | None = None
+    sub_location: str | None = None
     notes: str | None = None
     source: BookSource = BookSource.MANUAL
 
@@ -60,6 +61,7 @@ class Book:
     page_count: int | None = None
     cover_url: str | None = None
     location_detail: str | None = None
+    sub_location: str | None = None
     notes: str | None = None
     source: BookSource = BookSource.MANUAL
     deleted: bool = False
@@ -103,6 +105,7 @@ class Book:
             cover_url=_opt_str(record, "cover_url"),
             location=Location(record["location"]),
             location_detail=_opt_str(record, "location_detail"),
+            sub_location=_opt_str(record, "sub_location"),
             notes=_opt_str(record, "notes"),
             source=BookSource(source) if source in {s.value for s in BookSource} else BookSource.MANUAL,
             created_at=record["created_at"],

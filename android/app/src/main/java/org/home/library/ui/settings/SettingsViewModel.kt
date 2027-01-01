@@ -13,8 +13,8 @@ import org.home.library.data.SettingsRepository
 class SettingsViewModel(private val settings: SettingsRepository) : ViewModel() {
     val state: StateFlow<LibrarySettings?> = settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    fun setDefaultLocation(location: Location, detail: String?) {
-        viewModelScope.launch { settings.setDefaultLocation(location, detail) }
+    fun setDefaultLocation(location: Location, detail: String?, subLocation: String?) {
+        viewModelScope.launch { settings.setDefaultLocation(location, detail, subLocation) }
     }
 
     fun setGoogleBooksKey(key: String) {

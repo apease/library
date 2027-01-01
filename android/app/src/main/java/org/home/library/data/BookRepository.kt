@@ -47,6 +47,7 @@ class BookRepository(
             coverUrl = draft.coverUrl,
             location = draft.location,
             locationDetail = draft.locationDetail?.trim()?.ifEmpty { null },
+            subLocation = draft.subLocation,
             notes = draft.notes?.trim()?.ifEmpty { null },
             source = draft.source,
             createdAt = now,

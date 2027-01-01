@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,12 +26,19 @@ class LocationPickerTest {
     @get:Rule val compose = createComposeRule()
 
     private var chosen: Pair<Location, String> = Location.HOME to ""
+    private var room: String? = null
 
-    private fun show(start: Location = Location.HOME, detail: String = "") {
+    private fun show(start: Location = Location.HOME, detail: String = "", startRoom: String? = null) {
         chosen = start to detail
+        room = startRoom
         compose.setContent {
-            var state by remember { mutableStateOf(start to detail) }
-            LocationPicker(state.first, state.second, onChange = { loc, d -> state = loc to d; chosen = loc to d })
+            var state by remember { mutableStateOf(Triple(start, detail, startRoom)) }
+            LocationPicker(
+                state.first,
+                state.second,
+                onChange = { loc, d, r -> state = Triple(loc, d, r); chosen = loc to d; room = r },
+                subLocation = state.third,
+            )
         }
     }
 
@@ -69,5 +77,28 @@ class LocationPickerTest {
         show(Location.OTHER, "Attic")
         compose.onNodeWithText("Change").performClick()
         compose.onNodeWithTag("location-detail-input").assertTextEquals("Attic")
+    }
+
+    @Test
+    fun roomsOnlyForHomeAndTappingTheChosenRoomClearsIt() {
+        show()
+        compose.onNodeWithTag("room-living_room").assertExists().performClick()
+        assertEquals("living_room", room)
+        compose.onNodeWithTag("location-detail").assertDoesNotExist()
+        compose.onNodeWithTag("room-living_room").performClick()
+        assertEquals(null, room)
+        compose.onNodeWithTag("room-bedroom").performClick()
+        compose.onNodeWithTag("location-work").performClick()
+        assertEquals(Location.WORK to "", chosen)
+        assertEquals(null, room)
+        compose.onNodeWithTag("room-bedroom").assertDoesNotExist()
+    }
+
+    @Test
+    fun chosenRoomIsShownAndKeptWhileStayingHome() {
+        show(Location.HOME, startRoom = "office")
+        compose.onNodeWithTag("room-office").assertIsSelected()
+        compose.onNodeWithTag("location-home").performClick()
+        assertEquals("office", room)
     }
 }

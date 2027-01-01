@@ -9,6 +9,7 @@ enum class RejectReason(val code: String) {
     MISSING_TITLE("missing_title"),
     INVALID_LOCATION("invalid_location"),
     MISSING_LOCATION_DETAIL("missing_location_detail"),
+    INVALID_SUB_LOCATION("invalid_sub_location"),
     INVALID_ISBN("invalid_isbn"),
     INVALID_UPC("invalid_upc"),
     INVALID_TIMESTAMP("invalid_timestamp"),
@@ -25,6 +26,8 @@ object BookValidator {
         if (json.string("title").isNullOrBlank()) return RejectReason.MISSING_TITLE
         val location = json.string("location")?.let(Location::fromCode) ?: return RejectReason.INVALID_LOCATION
         if (!location.isValidDetail(json.string("location_detail"))) return RejectReason.MISSING_LOCATION_DETAIL
+        val sub = json.primitive("sub_location")
+        if (sub != null && !(sub.isString && location.isValidSubLocation(sub.content))) return RejectReason.INVALID_SUB_LOCATION
         val isbn13 = json.string("isbn13")
         val isbn10 = json.string("isbn10")
         if ((isbn13 != null && !Isbn.isValidIsbn13(isbn13)) || (isbn10 != null && !Isbn.isValidIsbn10(isbn10))) {

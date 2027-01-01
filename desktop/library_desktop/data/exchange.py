@@ -9,14 +9,14 @@ from typing import Any, Iterable
 
 from .book import Book, BookDraft, BookSource
 from .isbn import is_valid_upc_a, normalize
-from .location import Location
+from .location import Location, parse_sub_location
 from .repository import BookRepository, InvalidBook
 
 FORMAT = "home-library"
 VERSION = 1
 COLUMNS = (
     "id", "title", "subtitle", "authors", "publisher", "published_year", "isbn13", "isbn10", "upc",
-    "page_count", "location", "location_detail", "notes", "cover_url",
+    "page_count", "location", "sub_location", "location_detail", "notes", "cover_url",
 )  # fmt: skip
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 _OPTIONAL_TEXT = ("subtitle", "notes", "cover_url")
@@ -124,7 +124,13 @@ def _read_rows(text: str) -> list[list[str]]:
         raise FileError("malformed_csv") from err
 
 
-def import_csv(repo: BookRepository, text: str, default_location: Location, default_detail: str | None) -> ImportReport:
+def import_csv(
+    repo: BookRepository,
+    text: str,
+    default_location: Location,
+    default_detail: str | None,
+    default_sub_location: str | None = None,
+) -> ImportReport:
     rows = _read_rows(text)
     if not rows:
         raise FileError("missing_title_column")
@@ -139,7 +145,7 @@ def import_csv(repo: BookRepository, text: str, default_location: Location, defa
             continue
         cells = {name: (row[i] if i < len(row) else "") for name, i in index.items()}
         try:
-            outcome = _apply_row(repo, cells, default_location, default_detail, seen_ids)
+            outcome = _apply_row(repo, cells, (default_location, default_detail, default_sub_location), seen_ids)
         except _RowError as err:
             report.errors.append({"row": number, "reason": err.reason})
             continue
@@ -150,10 +156,10 @@ def import_csv(repo: BookRepository, text: str, default_location: Location, defa
 def _apply_row(
     repo: BookRepository,
     cells: dict[str, str],
-    default_location: Location,
-    default_detail: str | None,
+    defaults: tuple[Location, str | None, str | None],
     seen_ids: set[str],
 ) -> str:
+    default_location, default_detail, default_sub = defaults
     book_id = cells.get("id", "").strip()
     if book_id:
         if not _UUID.fullmatch(book_id):
@@ -181,6 +187,7 @@ def _apply_row(
     elif current is None:
         values["location"] = default_location
         values["location_detail"] = default_detail
+        values["sub_location"] = default_sub
     if cells.get("location_detail", "").strip():
         values["location_detail"] = cells["location_detail"].strip()
     elif "location_detail" in cells and "location_detail" not in values:
@@ -191,6 +198,16 @@ def _apply_row(
         raise _RowError("missing_location_detail")
     if not location.requires_detail:
         values["location_detail"] = None
+    sub_cell = cells.get("sub_location", "").strip()
+    if sub_cell:
+        sub = parse_sub_location(sub_cell)
+        if sub is None or not location.is_valid_sub_location(sub):
+            raise _RowError("invalid_sub_location")
+        values["sub_location"] = sub
+    elif "sub_location" in cells and "sub_location" not in values:
+        values["sub_location"] = None
+    elif current is not None and not location.is_valid_sub_location(values.get("sub_location", current.sub_location)):
+        values["sub_location"] = None
     if "isbn13" in cells or "isbn10" in cells:
         raw = next((cells[c].strip() for c in ("isbn13", "isbn10") if cells.get(c, "").strip()), "")
         number = normalize(raw) if raw else None

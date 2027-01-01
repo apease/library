@@ -79,7 +79,7 @@ class BookListViewModel(
                     val found = service.byIsbn(isbn)
                     if (found == null) {
                         unknown++
-                    } else if (books.add(found.toDraft(defaults.defaultLocation, defaults.defaultLocationDetail)) is SaveResult.Saved) {
+                    } else if (books.add(found.toDraft(defaults.defaultLocation, defaults.defaultLocationDetail, subLocation = defaults.defaultSubLocation)) is SaveResult.Saved) {
                         added++
                     } else {
                         unknown++

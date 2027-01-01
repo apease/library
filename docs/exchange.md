@@ -39,10 +39,11 @@ they are marked for sync like local edits.
 ## 2. CSV
 
 RFC 4180, UTF-8. Export writes this header and one row per book, records
-separated by CRLF, with a CRLF after the last row and no byte-order mark:
+separated by CRLF, with a CRLF after the last row and no byte-order mark.
+Locations and rooms are written as codes (for example `living_room`):
 
 ```
-id,title,subtitle,authors,publisher,published_year,isbn13,isbn10,upc,page_count,location,location_detail,notes,cover_url
+id,title,subtitle,authors,publisher,published_year,isbn13,isbn10,upc,page_count,location,sub_location,location_detail,notes,cover_url
 ```
 
 `authors` are joined with `"; "`; absent values are empty. A field is
@@ -78,6 +79,14 @@ are written as they are stored.
      default location was used, and otherwise means none. Required for
      loaned and other, judged on the book as it would be after the row is
      applied (`missing_location_detail`).
+   - `sub_location`: one of the values for the row's final location
+     (sync-protocol 5.1), matched ignoring case and anything but letters
+     and digits, with `rm` accepted for `room` (so "Living rm", "living
+     room" and `living_room` are the same); otherwise
+     `invalid_sub_location`. An empty cell keeps the default's room when
+     the default location was used, and otherwise means none. When the
+     file has no `sub_location` column, a stored room that does not belong
+     to the row's final location is cleared.
    - ISBNs: when the file has an `isbn13` or `isbn10` column, the row's
      ISBN is the first non-empty of them, normalised (`invalid_isbn`), and
      sets both `isbn13` and `isbn10`; both empty clears both.

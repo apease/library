@@ -41,7 +41,13 @@ def retry_pending(
             not_found += 1
         else:
             try:
-                books.add(found.to_draft(defaults.default_location, defaults.default_location_detail))
+                books.add(
+                    found.to_draft(
+                        defaults.default_location,
+                        defaults.default_location_detail,
+                        sub_location=defaults.default_sub_location,
+                    )
+                )
                 added += 1
             except InvalidBook:
                 not_found += 1

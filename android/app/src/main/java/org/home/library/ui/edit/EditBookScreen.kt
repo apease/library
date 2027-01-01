@@ -92,8 +92,9 @@ fun EditBookScreen(viewModel: EditBookViewModel, onDone: () -> Unit, onBack: () 
             LocationPicker(
                 location = form.location,
                 detail = form.locationDetail,
-                onChange = { loc, detail -> viewModel.update { it.copy(location = loc, locationDetail = detail) } },
+                onChange = { loc, detail, room -> viewModel.update { it.copy(location = loc, locationDetail = detail, subLocation = room) } },
                 error = errors["location"],
+                subLocation = form.subLocation,
             )
             Field("Notes", form.notes, null, "notes", singleLine = false) { v -> viewModel.update { it.copy(notes = v) } }
             state.saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }

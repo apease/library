@@ -17,6 +17,7 @@ class RejectReason(Enum):
     MISSING_TITLE = "missing_title"
     INVALID_LOCATION = "invalid_location"
     MISSING_LOCATION_DETAIL = "missing_location_detail"
+    INVALID_SUB_LOCATION = "invalid_sub_location"
     INVALID_ISBN = "invalid_isbn"
     INVALID_UPC = "invalid_upc"
     INVALID_TIMESTAMP = "invalid_timestamp"
@@ -40,6 +41,9 @@ def validate(record: Mapping[str, Any]) -> RejectReason | None:
         return RejectReason.INVALID_LOCATION
     if not location.is_valid_detail(_str(record, "location_detail")):
         return RejectReason.MISSING_LOCATION_DETAIL
+    sub = record.get("sub_location")
+    if sub is not None and not (isinstance(sub, str) and location.is_valid_sub_location(sub)):
+        return RejectReason.INVALID_SUB_LOCATION
     isbn13, isbn10 = _str(record, "isbn13"), _str(record, "isbn10")
     if (isbn13 is not None and not isbn.is_valid_isbn13(isbn13)) or (
         isbn10 is not None and not isbn.is_valid_isbn10(isbn10)

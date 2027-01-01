@@ -209,4 +209,39 @@ class ViewModelsTest {
         del.state.first { it.done }
         assertNull(d.books.get(id))
     }
+
+    @Test
+    fun savedLocationAndRoomBecomeTheNextDefault() = runTest(main.dispatcher) {
+        val d = TestDeps(this, tmp.root)
+        val add = EditBookViewModel(d.books, d.settings, null, null)
+        add.state.first { !it.loading }
+        add.update { it.copy(title = "Dune", location = Location.HOME, subLocation = "dining_room") }
+        add.save()
+        add.state.first { it.done }
+        assertEquals("dining_room", d.settings.settings.first().defaultSubLocation)
+
+        val next = EditBookViewModel(d.books, d.settings, null, null)
+        val form = next.state.first { !it.loading }.form
+        assertEquals(Location.HOME, form.location)
+        assertEquals("dining_room", form.subLocation)
+
+        val id = d.books.observe().first().single().id
+        d.settings.setDefaultLocation(Location.RANCH, null)
+        val retitle = EditBookViewModel(d.books, d.settings, id, null)
+        retitle.state.first { !it.loading }
+        retitle.update { it.copy(title = "Dune Messiah") }
+        retitle.save()
+        retitle.state.first { it.done }
+        assertEquals(Location.RANCH, d.settings.settings.first().defaultLocation)
+
+        val move = EditBookViewModel(d.books, d.settings, id, null)
+        move.state.first { !it.loading }
+        move.update { it.copy(location = Location.LOANED, locationDetail = "Alice", subLocation = null) }
+        move.save()
+        move.state.first { it.done }
+        val settings = d.settings.settings.first()
+        assertEquals(Location.LOANED, settings.defaultLocation)
+        assertEquals("Alice", settings.defaultLocationDetail)
+        assertNull(settings.defaultSubLocation)
+    }
 }

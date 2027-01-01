@@ -31,6 +31,7 @@ data class Book(
     @ColumnInfo(name = "cover_url") val coverUrl: String? = null,
     val location: Location,
     @ColumnInfo(name = "location_detail") val locationDetail: String? = null,
+    @ColumnInfo(name = "sub_location") val subLocation: String? = null,
     val notes: String? = null,
     @ColumnInfo(defaultValue = "manual") val source: BookSource = BookSource.MANUAL,
     @ColumnInfo(name = "created_at") val createdAt: Long,

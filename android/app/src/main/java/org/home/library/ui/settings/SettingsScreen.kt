@@ -54,11 +54,13 @@ fun SettingsScreen(viewModel: SettingsViewModel, sync: SyncViewModel, exchange: 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text("Default location", style = MaterialTheme.typography.titleMedium)
-            Text("New books start here. You can change each book's location when you add it.", style = MaterialTheme.typography.bodyMedium)
+            Text("New books start here. Saving a book also makes its location the default for the next one, " +
+                    "so you can shelve a room at a time.", style = MaterialTheme.typography.bodyMedium)
             LocationPicker(
                 location = current.defaultLocation,
                 detail = current.defaultLocationDetail.orEmpty(),
                 onChange = viewModel::setDefaultLocation,
+                subLocation = current.defaultSubLocation,
             )
             HorizontalDivider()
             Text("Google Books", style = MaterialTheme.typography.titleMedium)

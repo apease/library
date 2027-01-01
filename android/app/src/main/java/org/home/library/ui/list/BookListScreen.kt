@@ -170,7 +170,7 @@ private fun BookRow(book: Book, onClick: () -> Unit) {
                 Text(book.authorsDisplay, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                locationText(book.location, book.locationDetail),
+                locationText(book.location, book.locationDetail, book.subLocation),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )

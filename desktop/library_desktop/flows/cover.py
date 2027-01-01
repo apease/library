@@ -104,6 +104,7 @@ class CoverFlow:
             title=query.text,
             location=defaults.default_location,
             location_detail=defaults.default_location_detail,
+            sub_location=defaults.default_sub_location,
             source=BookSource.MANUAL,
         )
         self.state = Found(draft)
@@ -129,4 +130,6 @@ class CoverFlow:
 
     def _draft(self, candidate: Candidate) -> BookDraft:
         defaults = self._settings.load()
-        return candidate.to_draft(defaults.default_location, defaults.default_location_detail)
+        return candidate.to_draft(
+            defaults.default_location, defaults.default_location_detail, sub_location=defaults.default_sub_location
+        )
